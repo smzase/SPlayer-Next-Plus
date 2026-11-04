@@ -66,14 +66,12 @@ declare global {
           fileName: string,
         ) => Promise<{ success: boolean; error?: string }>;
         copyImage: (data: ArrayBuffer) => Promise<{ success: boolean; error?: string }>;
-        saveFileAs: (
-          data: ArrayBuffer,
-          fileName: string,
-        ) => Promise<{ success: boolean; canceled?: boolean; path?: string; error?: string }>;
         saveFile: (
           data: ArrayBuffer,
           fileName: string,
-        ) => Promise<{ success: boolean; path?: string; error?: string }>;
+          title: string,
+          directory?: "downloads" | "pictures",
+        ) => Promise<{ success: boolean; path?: string; canceled?: boolean; error?: string }>;
         relaunch: () => Promise<void>;
         testNetworkProxy: () => Promise<boolean>;
         onProtocolUrl: (callback: (url: string) => void) => () => void;

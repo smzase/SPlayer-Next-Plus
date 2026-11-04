@@ -14,7 +14,8 @@ import type { LyricAlignment } from "lyric-dom";
 export type PlayerBgType = "blur" | "solid" | "animation";
 /** 流体背景渲染引擎 */
 export type PlayerBgRenderer = "mesh" | "isolation" | "pixi" | "titanium";
-export type CoverLayout = "default" | "fullscreen";
+/** 全屏播放器布局 */
+export type PlayerLayout = "classic" | "fullCover" | "fullLyric" | "apple";
 
 /** 点击歌曲列表中的单曲时如何更新播放队列 */
 export type SingleTrackQueueMode = "replace" | "append";
@@ -141,6 +142,8 @@ export interface LyricSettings {
   preferPluginLyric: boolean;
   /** 自动识别背景歌词 */
   detectBackgroundLyrics: boolean;
+  /** 为没有逐字时间的歌词统一生成字级时间戳 */
+  autoGenerateWordByWord: boolean;
   /** 中文繁简转换模式（基于 OpenCC） */
   cjkTransform: CjkTransformMode;
   /** 字号随窗口高度调整 */
@@ -255,8 +258,8 @@ export interface PlayerSettings {
   playerBgFreezeOnPause: boolean;
   /** 流体背景随低频节拍脉动 */
   playerBgBeat: boolean;
-  /** 全屏播放器封面布局 */
-  coverLayout: CoverLayout;
+  /** 全屏播放器布局 */
+  layout: PlayerLayout;
   /** 播放页封面/歌词分栏占比（0-1，封面侧宽度） */
   coverLyricRatio: number;
   /** 无歌词时自动居中封面并隐藏歌词区域 */
@@ -293,6 +296,8 @@ export interface PlayerSettings {
   snapToLyric: boolean;
   /** 播放时底部显示歌词而非歌手名 */
   showLyricInBar: boolean;
+  /** 底部歌词展示模式 */
+  barLyricMode: "lyric" | "translation" | "word";
   /** 播放时提前获取下一首的播放数据 */
   preloadNextTrack: boolean;
   /** 相邻曲目的播放过渡方式 */

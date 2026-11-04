@@ -122,8 +122,6 @@ export interface DesktopLyricSettings {
   align: DesktopLyricAlign;
   /** 逐字高亮 */
   wordByWord: boolean;
-  /** 自动生成逐字效果 */
-  autoGenerateWordByWord: boolean;
   /** 已播放颜色 */
   playedColor: string;
   /** 未播放颜色 */
@@ -227,8 +225,6 @@ export interface TaskbarLyricSettings {
   separateCoverAndLyric: boolean;
   /** 逐字高亮 */
   wordByWord: boolean;
-  /** 为无逐字时间的歌词自动生成整行扫光 */
-  autoGenerateWordByWord: boolean;
   /** 字号（逻辑像素） */
   fontSize: number;
   /** 主歌词字重 */

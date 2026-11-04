@@ -13,7 +13,6 @@ import IconShuffle from "~icons/lucide/shuffle";
 import IconListMusic from "~icons/lucide/list-music";
 import IconPlayOrder from "~icons/sp/play-order";
 import TaskbarLyricLine from "./components/TaskbarLyricLine.vue";
-import { hasRealWordTiming } from "@shared/utils/lyricSync";
 import { pickLatestStartedIndex, pickPrimaryIndex } from "lyric-kit";
 import {
   getNowPlayingCurrentMs,
@@ -40,7 +39,6 @@ const config = reactive<TaskbarLyricSettings>({
   pureLyricMode: false,
   separateCoverAndLyric: false,
   wordByWord: true,
-  autoGenerateWordByWord: true,
   fontSize: 14,
   fontWeight: 400,
   translationFontWeight: 400,
@@ -270,13 +268,12 @@ const setContentHovered = (hovered: boolean): void => {
 const pickTaskbarPrimaryIndex = (lines: LyricLine[], time: number): number =>
   config.showBackgroundLyric ? pickLatestStartedIndex(lines, time) : pickPrimaryIndex(lines, time);
 
-const { track, lyric, backgroundLyric, primaryIndex, backgroundIndex, playing } = useNowPlayingSync(
-  {
+const { track, lyric, backgroundLyric, wordTimed, primaryIndex, backgroundIndex, playing } =
+  useNowPlayingSync({
     pickIndex: pickTaskbarPrimaryIndex,
     logTag: "taskbar-lyric",
     includeBackground: true,
-  },
-);
+  });
 
 const currentLine = computed<LyricLine | null>(() => {
   const idx = primaryIndex.value;
@@ -407,10 +404,13 @@ const backgroundItems = computed<RenderItem[]>(() => {
   return list;
 });
 
-const shouldRenderLineWordByWord = (line?: LyricLine): boolean =>
-  !!line && config.wordByWord && (config.autoGenerateWordByWord || hasRealWordTiming(line));
-
-const shouldRenderWordByWord = (item: RenderItem): boolean => shouldRenderLineWordByWord(item.line);
+/**
+ * 使用主窗口统一生成的逐字时间，翻译和占位行保持整行显示
+ * @param item - 当前渲染行
+ * @returns 是否显示逐字高亮
+ */
+const shouldRenderWordByWord = (item: RenderItem): boolean =>
+  !!item.line && config.wordByWord && wordTimed.value;
 
 const lyricLayoutStyle = computed(() => ({
   "--tbl-main-content-width": mainContentWidth.value + "px",

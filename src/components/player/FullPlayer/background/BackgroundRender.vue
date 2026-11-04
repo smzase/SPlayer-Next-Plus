@@ -11,7 +11,7 @@ import type { PlayerBgRenderer } from "@/types/settings";
 import { getFftFrame } from "@/services/playback";
 import { acquireFft, releaseFft } from "@/services/fftCapture";
 import { getBassPulse, toAmllLowFreqVolume } from "@/services/audioFeatures";
-import { TitaniumRenderer } from "./background/titanium";
+import { TitaniumRenderer } from "./titanium";
 
 const RENDERER_MAP: Record<PlayerBgRenderer, new (canvas: HTMLCanvasElement) => BaseRenderer> = {
   mesh: MeshGradientRenderer,
@@ -60,6 +60,7 @@ const props = withDefaults(defineProps<BackgroundRenderProps>(), {
 const emit = defineEmits<{ ready: []; error: [error: unknown] }>();
 
 const wrapperRef = ref<HTMLDivElement | null>(null);
+const visibility = useDocumentVisibility();
 
 // 外部渲染器实例引用
 const bgRenderRef = shallowRef<AbstractBaseRenderer>();
@@ -75,7 +76,7 @@ let previousReadyTime: number | undefined;
  */
 const waitUntilReady = (time: number): void => {
   readyFrame = 0;
-  if (!props.visible || !readyPending) return;
+  if (!props.visible || visibility.value !== "visible" || !readyPending) return;
   if (previousReadyTime !== undefined) readyRemaining -= time - previousReadyTime;
   previousReadyTime = time;
   if (readyRemaining <= 0) {
@@ -99,10 +100,11 @@ const loadAlbum = async (): Promise<void> => {
     await renderer.setAlbum(props.album ?? "", false);
     if (requestId !== albumRequestId || bgRenderRef.value !== renderer) return;
     // Pixi 加载纹理会重启 ticker，隐藏状态下需要再次暂停
-    if (!props.visible) renderer.pause();
+    syncRendererMotion();
     readyPending = true;
     readyRemaining = props.renderEngine === "pixi" ? 1100 : 2000 / props.fps;
-    if (props.visible) readyFrame = requestAnimationFrame(waitUntilReady);
+    if (props.visible && visibility.value === "visible")
+      readyFrame = requestAnimationFrame(waitUntilReady);
   } catch (error) {
     if (requestId !== albumRequestId || bgRenderRef.value !== renderer) return;
     console.warn("[background] 背景封面加载失败", error);
@@ -131,7 +133,7 @@ const syncRendererMotion = () => {
   const renderer = bgRenderRef.value;
   if (!renderer) return;
 
-  if (!props.visible) {
+  if (!props.visible || visibility.value !== "visible") {
     renderer.pause();
     cancelAnimationFrame(readyFrame);
     readyFrame = 0;
@@ -204,6 +206,7 @@ const stopFftCapture = () => {
 const syncFftCapture = () => {
   if (
     props.visible &&
+    visibility.value === "visible" &&
     props.playing &&
     props.enableBeat &&
     (props.renderEngine === "mesh" || props.renderEngine === "titanium")
@@ -301,7 +304,7 @@ watch(
 );
 
 watch(
-  () => [props.playing, props.visible, props.transitioning],
+  () => [props.playing, props.visible, props.transitioning, visibility.value],
   () => {
     syncRendererMotion();
     syncFftCapture();

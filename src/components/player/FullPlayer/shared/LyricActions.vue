@@ -7,11 +7,7 @@ import { useSettingsDialog } from "@/settings/useSettingsDialog";
 import { formatSignedSec } from "@/utils/time";
 import { clearCurrentLyricCache } from "@/services/lyric/loader";
 import { toast } from "@/composables/useToast";
-
-defineProps<{
-  /** 是否处于沉浸模式 */
-  immersive: boolean;
-}>();
+import { useFullPlayer } from "../context";
 
 const { t } = useI18n();
 const media = useMediaStore();
@@ -22,6 +18,7 @@ const titaniumActive = computed(
     settings.player.playerBgType === "animation" && settings.player.playerBgRenderer === "titanium",
 );
 const settingsDialog = useSettingsDialog();
+const { immersive } = useFullPlayer();
 
 /** 歌词偏移步长（ms） */
 const LYRIC_OFFSET_STEP = 500;

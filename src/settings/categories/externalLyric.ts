@@ -58,12 +58,6 @@ const desktopLyricSection: SettingSection = {
       defaultValue: true,
     },
     {
-      key: "desktopLyricAutoGenerateWordByWord",
-      type: "switch",
-      binding: { store: "settings", path: "system.desktopLyric.autoGenerateWordByWord" },
-      defaultValue: true,
-    },
-    {
       key: "desktopLyricShowTranslation",
       type: "switch",
       binding: { store: "settings", path: "system.desktopLyric.showTranslation" },
@@ -425,13 +419,6 @@ const taskbarLyricSection: SettingSection = {
       type: "switch",
       binding: { store: "settings", path: "system.taskbarLyric.wordByWord" },
       defaultValue: true,
-    },
-    {
-      key: "taskbarLyricAutoGenerateWordByWord",
-      type: "switch",
-      binding: { store: "settings", path: "system.taskbarLyric.autoGenerateWordByWord" },
-      defaultValue: true,
-      disabled: () => !useSettingsStore().system.taskbarLyric.wordByWord,
     },
     {
       key: "taskbarLyricDoubleLine",

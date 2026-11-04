@@ -109,107 +109,7 @@ let loadAbort: AbortController | null = null;
 
 /** 折叠状态 */
 const collapsed = ref(false);
-const descriptionExpanded = ref(false);
-const descriptionExpandable = ref(false);
-const descriptionTextRef = shallowRef<HTMLElement | null>(null);
-const descriptionButtonRef = shallowRef<HTMLButtonElement | null>(null);
-const descriptionAnimating = ref(false);
-let descriptionAnimations: Animation[] = [];
-let descriptionAnimationId = 0;
-
-/** 检查简介在单行状态下是否溢出 */
-const measureDescription = (): void => {
-  const element = descriptionTextRef.value;
-  if (!element || descriptionExpanded.value) return;
-  descriptionExpandable.value = element.scrollWidth > element.clientWidth + 1;
-};
-
-useResizeObserver(descriptionTextRef, measureDescription);
-
-/** 取消简介动画并释放动画对象 */
-const cancelDescriptionAnimations = (): void => {
-  descriptionAnimationId += 1;
-  descriptionAnimations.forEach((animation) => animation.cancel());
-  descriptionAnimations = [];
-  if (descriptionTextRef.value) descriptionTextRef.value.style.height = "";
-  descriptionAnimating.value = false;
-};
-
-const toggleDescription = async (): Promise<void> => {
-  const element = descriptionTextRef.value;
-  if (!element || descriptionAnimating.value) return;
-  const button = descriptionButtonRef.value;
-  const animationId = ++descriptionAnimationId;
-  descriptionAnimating.value = true;
-
-  const outgoing = [
-    element.animate(
-      [
-        { opacity: 1, transform: "translateY(0)" },
-        { opacity: 0, transform: "translateY(2px)" },
-      ],
-      { duration: 100, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
-    ),
-  ];
-  if (button) {
-    outgoing.push(
-      button.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 100,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-        fill: "forwards",
-      }),
-    );
-  }
-  descriptionAnimations = outgoing;
-  await Promise.allSettled(outgoing.map((animation) => animation.finished));
-  if (animationId !== descriptionAnimationId) return;
-  outgoing.forEach((animation) => animation.cancel());
-
-  const startHeight = element.getBoundingClientRect().height;
-  element.style.height = `${startHeight}px`;
-  descriptionExpanded.value = !descriptionExpanded.value;
-  await nextTick();
-  if (animationId !== descriptionAnimationId) return;
-
-  element.style.height = "";
-  const endHeight = element.getBoundingClientRect().height;
-  element.style.height = `${endHeight}px`;
-  const incoming = [
-    element.animate([{ height: `${startHeight}px` }, { height: `${endHeight}px` }], {
-      duration: 300,
-      easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-    }),
-    element.animate(
-      [
-        { opacity: 0, transform: "translateY(2px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ],
-      {
-        duration: 200,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-        fill: "both",
-      },
-    ),
-  ];
-  if (button) {
-    incoming.push(
-      button.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 200,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-        fill: "both",
-      }),
-    );
-  }
-  descriptionAnimations = incoming;
-  await Promise.allSettled(incoming.map((animation) => animation.finished));
-  if (animationId !== descriptionAnimationId) return;
-
-  descriptionAnimations.forEach((animation) => animation.cancel());
-  descriptionAnimations = [];
-  element.style.height = "";
-  descriptionAnimating.value = false;
-  if (!descriptionExpanded.value) measureDescription();
-};
+const descriptionOpen = ref(false);
 
 /** 滚动超过阈值折叠 */
 const handleListScroll = (event: Event) => {
@@ -224,9 +124,7 @@ const handleListScroll = (event: Event) => {
 /** 加载当前服务器的合集详情，并作废上一轮请求 */
 const loadCollection = async (): Promise<void> => {
   collapsed.value = false;
-  cancelDescriptionAnimations();
-  descriptionExpanded.value = false;
-  descriptionExpandable.value = false;
+  descriptionOpen.value = false;
   loadError.value = "";
   podcastHasMore.value = false;
   podcastLoadingMore.value = false;
@@ -252,7 +150,6 @@ const loadCollection = async (): Promise<void> => {
             next && next.tracks.length < (next.trackCount ?? next.tracks.length),
           );
         }
-        void nextTick(measureDescription);
       },
     });
   } catch {
@@ -543,7 +440,6 @@ watch(() => route.query.serverId, loadCollection, { immediate: true });
 onBeforeUnmount(() => {
   loadAbort?.abort();
   podcastSearchToken += 1;
-  cancelDescriptionAnimations();
 });
 </script>
 
@@ -609,37 +505,25 @@ onBeforeUnmount(() => {
                 <div v-if="artistText" class="text-sm text-on-surface-variant/70 truncate">
                   {{ artistText }}
                 </div>
-                <!-- 描述 -->
-                <div class="relative min-w-0 mb-1 text-sm text-on-surface-variant/70">
-                  <p
-                    ref="descriptionTextRef"
-                    class="min-w-0 overflow-hidden"
-                    :class="
-                      descriptionExpanded
-                        ? 'whitespace-pre-line break-words pb-6'
-                        : 'truncate pr-10'
-                    "
+                <!-- 简介 -->
+                <SButton
+                  v-if="collection?.description"
+                  variant="text"
+                  size="auto"
+                  block
+                  class="group max-w-full overflow-hidden text-left text-sm"
+                  :aria-label="t('collection.viewIntroduction')"
+                  @click="descriptionOpen = true"
+                >
+                  <span
+                    class="min-w-0 truncate text-on-surface-variant/70 transition-colors duration-200 group-hover:text-on-surface-variant group-focus-visible:text-on-surface-variant"
                   >
-                    {{ collection?.description || t("collection.noDescription") }}
-                  </p>
-                  <button
-                    v-if="collection?.description && (descriptionExpandable || descriptionExpanded)"
-                    ref="descriptionButtonRef"
-                    type="button"
-                    class="appearance-none absolute p-0 border-0 bg-transparent text-primary font-medium cursor-pointer transition-opacity duration-150 hover:opacity-70 disabled:pointer-events-none"
-                    :class="descriptionExpanded ? 'right-0 bottom-0' : 'right-0 top-0'"
-                    :disabled="descriptionAnimating"
-                    @click="toggleDescription"
-                  >
-                    {{
-                      t(
-                        descriptionExpanded
-                          ? "collection.collapseDescription"
-                          : "collection.expandDescription",
-                      )
-                    }}
-                  </button>
-                </div>
+                    {{ collection.description }}
+                  </span>
+                </SButton>
+                <p v-else class="text-sm text-on-surface-variant/70 truncate">
+                  {{ t(collection ? "collection.noDescription" : "common.loading") }}
+                </p>
                 <div
                   class="flex items-center gap-3 text-sm leading-none text-on-surface-variant/50"
                 >
@@ -803,6 +687,16 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </Transition>
+    <!-- 简介全文 -->
+    <SDialog
+      v-model:open="descriptionOpen"
+      :title="t('collection.introduction', { type: typeLabel })"
+      width="min(520px, calc(100vw - 40px))"
+    >
+      <p class="whitespace-pre-wrap break-words leading-6 text-on-surface-variant">
+        {{ collection?.description }}
+      </p>
+    </SDialog>
     <!-- 编辑弹窗 -->
     <SDialog v-model:open="manage.editOpen.value" :title="editLabel" width="400px">
       <div class="flex flex-col gap-4">

@@ -1,13 +1,14 @@
 import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
-import { reactive } from "vue";
+import { reactive, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent, PopoverArrow } from "reka-ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Track } from "@shared/types/player";
 import zhCN from "@/i18n/locales/zh-CN.json";
+import { fullPlayerContextKey } from "./context";
 import SButton from "@/components/ui/SButton.vue";
 import SPopover from "@/components/ui/SPopover.vue";
-import LyricActions from "./LyricActions.vue";
+import LyricActions from "./shared/LyricActions.vue";
 
 const { clearCache, success } = vi.hoisted(() => ({ clearCache: vi.fn(), success: vi.fn() }));
 const media = reactive({ track: null as Track | null, parsedLyric: [] });
@@ -36,8 +37,8 @@ beforeEach(() => {
   vi.stubGlobal("api", { lyrics: { clearTrackCache: vi.fn() } });
   wrapper = mount(LyricActions, {
     attachTo: document.body,
-    props: { immersive: false },
     global: {
+      provide: { [fullPlayerContextKey as symbol]: { immersive: ref(false) } },
       plugins: [createI18n({ legacy: false, locale: "zh-CN", messages: { "zh-CN": zhCN } })],
       components: {
         SButton,

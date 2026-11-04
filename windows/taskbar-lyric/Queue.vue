@@ -58,7 +58,6 @@ const config = reactive<TaskbarLyricSettings>({
   pureLyricMode: false,
   separateCoverAndLyric: false,
   wordByWord: true,
-  autoGenerateWordByWord: true,
   fontSize: 14,
   fontWeight: 400,
   translationFontWeight: 400,

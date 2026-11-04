@@ -427,14 +427,20 @@
     "globalSettings": "Global Settings",
     "searchPlaceholder": "Search songs, artists, podcasts or episodes",
     "audioRecognition": "Identify Music",
-    "searchEmpty": "Start typing to search",
     "searchGoto": "Search for \"{keyword}\"",
+    "searchCommandHint": "Search songs, or type / for commands",
+    "searchCommandTip": "Type to jump to a setting or page, or run a common action",
     "searchSection": {
-      "showHot": "Show trending searches",
-      "hideHot": "Hide trending searches",
       "quick": "Quick",
       "history": "Recent searches",
-      "hot": "Trending"
+      "pages": "Pages",
+      "actions": "Actions"
+    },
+    "searchHistoryClearConfirm": "Clear all search history?",
+    "searchFooter": {
+      "select": "Select",
+      "run": "Run",
+      "command": "Commands"
     },
     "searchMenu": {
       "copy": "Copy",
@@ -767,6 +773,7 @@
     },
     "lyricCredit": "Lyrics by",
     "songwriterCredit": "Songwriters:",
+    "collapse": "Collapse Player",
     "copyLyric": {
       "title": "Copy Lyrics",
       "contentLabel": "Content to copy",
@@ -782,7 +789,8 @@
       "copy": "Copy",
       "copyRaw": "Copy original",
       "exportImage": "Export image",
-      "saved": "Saved to Downloads",
+      "saveDialogTitle": "Save lyrics image",
+      "saved": "Saved to the selected location",
       "fileSuffix": "Lyrics",
       "exportFailed": "Failed to export image",
       "empty": "Nothing to copy"
@@ -1115,7 +1123,8 @@
       "softwareAnimations": "Transitions & Animations",
       "font": "Fonts",
       "playerBar": "Player Bar",
-      "nowPlaying": "Now Playing",
+      "fullPlayer": "Player",
+      "playerBackground": "Player Background",
       "media": "Media Controls",
       "device": "Output Device",
       "hotkeys": "Hotkeys",
@@ -1211,6 +1220,13 @@
       "description": "Configure what double-clicking a track on the search page does",
       "current": "Play Current Track Only",
       "all": "Play All Results"
+    },
+    "barLyricMode": {
+      "label": "Player Bar Lyric Mode",
+      "description": "Choose lyric content and highlighting; long lines scroll with playback progress",
+      "lyric": "Lyrics",
+      "translation": "Lyrics + Translation",
+      "word": "Word by Word"
     },
     "showLyricInBar": {
       "label": "Show Lyric While Playing",
@@ -1650,6 +1666,10 @@
       "label": "Background Lyrics Always Below",
       "description": "Always place background vocal lines below the main lyric line"
     },
+    "autoGenerateWordByWord": {
+      "label": "Auto-generate Word Effect",
+      "description": "Generate word-by-word effects for line-timed lyrics"
+    },
     "enableWordHighlight": {
       "label": "Word Highlight",
       "description": "Show word-by-word lyric highlight progress"
@@ -1736,10 +1756,6 @@
     "desktopLyricWordByWord": {
       "label": "Word by Word",
       "description": "Render highlight progress per word"
-    },
-    "desktopLyricAutoGenerateWordByWord": {
-      "label": "Auto-generate Word Effect",
-      "description": "When off, only real per-word lyrics apply"
     },
     "desktopLyricPlayedColor": {
       "label": "Played Color",
@@ -1938,12 +1954,8 @@
       "label": "Separate Lyric & Cover",
       "description": "Let pointer input pass through lyrics while keeping the cover and controls interactive"
     },
-    "taskbarLyricAutoGenerateWordByWord": {
-      "label": "Generate Word Effect",
-      "description": "Generate a sweep for line-timed lyrics; disable to animate only lyrics with real word timing"
-    },
     "playerBgType": {
-      "label": "Player Background",
+      "label": "Background Style",
       "description": "Background type of the full-screen player",
       "blur": "Blur",
       "solid": "Solid",
@@ -1977,15 +1989,17 @@
       "label": "Beat Pulse",
       "description": "Make the fluid background pulse with the low-frequency beat of the music"
     },
-    "coverLayout": {
-      "label": "Cover Layout",
-      "description": "Cover presentation in the full-screen player",
-      "default": "Default",
-      "fullscreen": "Fullscreen"
+    "playerLayout": {
+      "label": "Player Layout",
+      "description": "Overall layout of the full-screen player",
+      "classic": "Classic",
+      "fullCover": "Fullscreen Cover",
+      "fullLyric": "Fullscreen Lyrics",
+      "apple": "AM Style"
     },
     "coverLyricRatio": {
       "label": "Cover/Lyrics Ratio",
-      "description": "Width ratio between cover and lyric areas in Now Playing"
+      "description": "Width ratio between cover and lyric areas in the classic layout"
     },
     "themeMode": {
       "label": "Theme Mode",
@@ -2776,8 +2790,6 @@
     "noDescription": "No description yet~",
     "introduction": "{type} Description",
     "viewIntroduction": "View full description",
-    "expandDescription": "Expand",
-    "collapseDescription": "Collapse",
     "album": "Album",
     "playlist": "Playlist",
     "radio": "Podcast",

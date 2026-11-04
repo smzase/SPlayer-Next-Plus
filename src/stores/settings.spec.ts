@@ -4,8 +4,9 @@ import persistedState from "pinia-plugin-persistedstate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSettingsStore } from "./settings";
 import { DEFAULT_SIDEBAR_NAV_GROUPS } from "@/types/settings";
-import { SIDEBAR_NAV_META } from "@/components/layout/sidebarNav";
+import { SIDEBAR_NAV_META } from "@/utils/sidebarNav";
 import type { DragRightClickAction } from "@shared/types/settings";
+import { defaultSystemConfig } from "@shared/defaults/settings";
 
 beforeEach(() => {
   vi.stubGlobal("api", {
@@ -25,6 +26,60 @@ beforeEach(() => {
 afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
+});
+
+describe("上游设置迁移", () => {
+  it.each([
+    { stored: { coverLayout: "fullscreen" }, expected: "fullCover" },
+    { stored: { coverLayout: "default" }, expected: "classic" },
+    { stored: { coverLayout: "fullscreen", layout: "apple" }, expected: "apple" },
+  ])("保留原布局及新版布局选择：$expected", ({ stored, expected }) => {
+    localStorage.setItem("settings", JSON.stringify({ player: stored }));
+    const pinia = createPinia();
+    pinia.use(persistedState);
+    createApp({}).use(pinia);
+    setActivePinia(pinia);
+    const settings = useSettingsStore();
+    expect(settings.player.layout).toBe(expected);
+    expect(settings.player).not.toHaveProperty("coverLayout");
+    settings.$dispose();
+  });
+
+  it.each([
+    { desktop: true, taskbar: false, saved: undefined, expected: true },
+    { desktop: false, taskbar: true, saved: undefined, expected: true },
+    { desktop: false, taskbar: false, saved: undefined, expected: false },
+    { desktop: true, taskbar: true, saved: false, expected: false },
+  ])("合并旧逐字开关且不覆盖新版选择：$expected", async (sample) => {
+    localStorage.setItem(
+      "settings",
+      JSON.stringify({ lyric: { autoGenerateWordByWord: sample.saved } }),
+    );
+    const config = structuredClone(defaultSystemConfig);
+    Object.assign(config.desktopLyric, { autoGenerateWordByWord: sample.desktop });
+    Object.assign(config.taskbarLyric, { autoGenerateWordByWord: sample.taskbar });
+    const set = vi.fn(async () => {});
+    Object.assign(window.api, { config: { getAll: vi.fn(async () => config), set } });
+    const pinia = createPinia();
+    pinia.use(persistedState);
+    createApp({}).use(pinia);
+    setActivePinia(pinia);
+    const settings = useSettingsStore();
+    settings.isTaskbarLyricOpen = true;
+    settings.$persist();
+    await settings.syncSystem();
+    expect(settings.lyric.autoGenerateWordByWord).toBe(sample.expected);
+    expect(JSON.parse(localStorage.getItem("settings")!).lyric.autoGenerateWordByWord).toBe(
+      sample.expected,
+    );
+    expect(set).toHaveBeenCalledWith("desktopLyric.autoGenerateWordByWord", undefined);
+    expect(set).toHaveBeenCalledWith("taskbarLyric.autoGenerateWordByWord", undefined);
+    expect(config.taskbarLyric).not.toHaveProperty("autoGenerateWordByWord");
+    settings.lyric.autoGenerateWordByWord = false;
+    await settings.syncSystem();
+    expect(settings.lyric.autoGenerateWordByWord).toBe(false);
+    settings.$dispose();
+  });
 });
 
 describe("拖拽右键设置", () => {

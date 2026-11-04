@@ -4,7 +4,7 @@ import { useMediaStore } from "@/stores/media";
 import { useStatusStore } from "@/stores/status";
 import DEFAULT_COVER from "@/assets/images/song.jpg";
 import type { PlayerBgRenderer, PlayerBgType } from "@/types/settings";
-import FluidTransition from "./background/FluidTransition.vue";
+import FluidTransition from "./FluidTransition.vue";
 
 /** 流体渲染器按需加载 */
 const BackgroundRender = defineAsyncComponent(() => import("./BackgroundRender.vue"));

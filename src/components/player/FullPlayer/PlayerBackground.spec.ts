@@ -2,8 +2,8 @@ import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { reactive, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlayerBgRenderer, PlayerBgType } from "@/types/settings";
-import PlayerBackground from "./PlayerBackground.vue";
-import BackgroundRender from "./BackgroundRender.vue";
+import PlayerBackground from "./background/PlayerBackground.vue";
+import BackgroundRender from "./background/BackgroundRender.vue";
 
 const settings = reactive({
   player: {
@@ -48,7 +48,7 @@ vi.mock("./background/FluidMorph", () => ({
 vi.mock("@/stores/settings", () => ({ useSettingsStore: () => settings }));
 vi.mock("@/stores/status", () => ({ useStatusStore: () => status }));
 vi.mock("@/stores/media", () => ({ useMediaStore: () => ({ track: null, parsedLyric: [] }) }));
-vi.mock("./BackgroundRender.vue", async () => {
+vi.mock("./background/BackgroundRender.vue", async () => {
   const { defineComponent, h } = await import("vue");
   return {
     __esModule: true,

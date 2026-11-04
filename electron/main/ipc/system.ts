@@ -1,6 +1,5 @@
 import { app, clipboard, ClipboardItem, dialog, ipcMain, nativeImage, shell } from "electron";
 import { mkdir, stat, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import { join, basename, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Track } from "@shared/types/player";
@@ -18,11 +17,6 @@ import { consumePendingAudioFiles } from "@main/services/externalFile";
 import { testNetworkProxy } from "@main/utils/proxy";
 import { store } from "@main/store";
 import { lookupDownloadedFile } from "@main/services/downloadManager";
-
-const sanitizeFileName = (fileName: string): string =>
-  basename(fileName)
-    .replace(/[\\/:*?"<>|]/g, " ")
-    .trim();
 
 /**
  * 注册系统相关的 IPC 事件
@@ -128,8 +122,7 @@ export const registerSystemIpc = (): void => {
   // 使用系统图片查看器打开图片
   ipcMain.handle("system:openImage", async (_event, data: ArrayBuffer, fileName: string) => {
     try {
-      const safeName = sanitizeFileName(fileName);
-      const sourceExt = extname(safeName).toLowerCase();
+      const sourceExt = extname(basename(fileName)).toLowerCase();
       const extension = /^\.(?:jpe?g|png|webp|gif|bmp)$/.test(sourceExt) ? sourceExt : ".png";
       const dir = join(app.getPath("temp"), "SPlayer-Next", "image-preview");
       await mkdir(dir, { recursive: true });
@@ -160,48 +153,37 @@ export const registerSystemIpc = (): void => {
     }
   });
 
-  // 通过系统对话框另存图片
-  ipcMain.handle("system:saveFileAs", async (_event, data: ArrayBuffer, fileName: string) => {
-    try {
-      const safeName = sanitizeFileName(fileName);
-      if (!safeName || safeName === "." || safeName === "..") {
-        return { success: false, error: "invalid file name" };
+  // 海报默认保存到下载目录，动态图片默认保存到图片目录
+  ipcMain.handle(
+    "system:saveFile",
+    async (
+      _event,
+      data: ArrayBuffer,
+      fileName: string,
+      title: string,
+      directory: "downloads" | "pictures" = "downloads",
+    ): Promise<{ success: boolean; path?: string; canceled?: boolean; error?: string }> => {
+      try {
+        // 只取末段并清洗非法字符
+        const safeName = basename(fileName)
+          .replace(/[\\/:*?"<>|]/g, " ")
+          .trim();
+        if (!safeName || safeName === "." || safeName === "..") {
+          return { success: false, error: "invalid file name" };
+        }
+        const ext = extname(safeName).slice(1);
+        const result = await dialog.showSaveDialog({
+          title,
+          defaultPath: join(app.getPath(directory), safeName),
+          filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : undefined,
+        });
+        if (result.canceled || !result.filePath) return { success: false, canceled: true };
+        await writeFile(result.filePath, Buffer.from(data));
+        return { success: true, path: result.filePath };
+      } catch (error) {
+        systemLog.error("[system] saveFile failed", error);
+        return { success: false, error: String(error) };
       }
-      const options = { defaultPath: join(app.getPath("pictures"), safeName) };
-      const win = getMainWindow();
-      const result = win
-        ? await dialog.showSaveDialog(win, options)
-        : await dialog.showSaveDialog(options);
-      if (result.canceled || !result.filePath) return { success: false, canceled: true };
-      await writeFile(result.filePath, Buffer.from(data));
-      return { success: true, path: result.filePath };
-    } catch (error) {
-      systemLog.error("[system] saveFileAs failed", error);
-      return { success: false, error: String(error) };
-    }
-  });
-
-  // 保存文件到下载目录
-  ipcMain.handle("system:saveFile", async (_event, data: ArrayBuffer, fileName: string) => {
-    try {
-      // 只取末段并清洗非法字符
-      const safeName = sanitizeFileName(fileName);
-      if (!safeName || safeName === "." || safeName === "..") {
-        return { success: false, error: "invalid file name" };
-      }
-      const dir = app.getPath("downloads");
-      const dot = safeName.lastIndexOf(".");
-      const base = dot > 0 ? safeName.slice(0, dot) : safeName;
-      const ext = dot > 0 ? safeName.slice(dot) : "";
-      let target = join(dir, safeName);
-      for (let seq = 2; existsSync(target); seq++) {
-        target = join(dir, `${base} (${seq})${ext}`);
-      }
-      await writeFile(target, Buffer.from(data));
-      return { success: true, path: target };
-    } catch (error) {
-      systemLog.error("[system] saveFile failed", error);
-      return { success: false, error: String(error) };
-    }
-  });
+    },
+  );
 };

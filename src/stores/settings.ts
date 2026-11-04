@@ -101,6 +101,9 @@ const reconcilePlaylistOrder = (stored: unknown): SidebarPlaylistOrder => {
 export const useSettingsStore = defineStore(
   "settings",
   () => {
+    // 保留启动存档，避免窗口状态同步先写入默认值而漏掉旧逐字设置
+    let pendingWordTimingSettings: string | null = localStorage.getItem("settings") ?? "{}";
+
     /** 界面语言 */
     const locale = ref<LocaleCode>("zh-CN");
 
@@ -146,7 +149,7 @@ export const useSettingsStore = defineStore(
       playerBgRenderScale: 0.5,
       playerBgFreezeOnPause: false,
       playerBgBeat: false,
-      coverLayout: "default",
+      layout: "classic",
       coverLyricRatio: 0.45,
       autoCenterCover: true,
       showPlaybackSource: false,
@@ -165,6 +168,7 @@ export const useSettingsStore = defineStore(
       showProgressLyric: false,
       snapToLyric: false,
       showLyricInBar: true,
+      barLyricMode: "translation",
       preloadNextTrack: false,
       transitionMode: "none",
       transitionPreference: "standard",
@@ -190,6 +194,7 @@ export const useSettingsStore = defineStore(
       smartPreferOnline: false,
       preferPluginLyric: false,
       detectBackgroundLyrics: true,
+      autoGenerateWordByWord: false,
       cjkTransform: "none",
       adaptiveFontSize: true,
       fontSize: 48,
@@ -278,10 +283,36 @@ export const useSettingsStore = defineStore(
       }
     };
 
-    /** 从主进程拉取后端配置，并兼容热更新期间旧进程返回的单地址 */
+    /** 从主进程同步配置，将旧窗口逐字生成开关迁移到全局设置 */
     const syncSystem = async (): Promise<void> => {
       try {
         const config = await window.api.config.getAll();
+        const legacy = config as SystemConfig & {
+          desktopLyric: { autoGenerateWordByWord?: boolean };
+          taskbarLyric: { autoGenerateWordByWord?: boolean };
+        };
+        const legacyWindows = ["desktopLyric", "taskbarLyric"] as const;
+        if (legacyWindows.some((key) => legacy[key]?.autoGenerateWordByWord !== undefined)) {
+          if (pendingWordTimingSettings !== null) {
+            const saved = JSON.parse(pendingWordTimingSettings) as {
+              lyric?: Partial<LyricSettings>;
+            };
+            if (saved.lyric?.autoGenerateWordByWord === undefined) {
+              lyric.autoGenerateWordByWord = legacyWindows.some(
+                (key) => legacy[key]?.autoGenerateWordByWord === true,
+              );
+              // 先保存全局选择，再清理旧字段，避免下次同步覆盖用户的新选择
+              useSettingsStore().$persist();
+            }
+            pendingWordTimingSettings = null;
+          }
+          for (const key of legacyWindows) {
+            if (legacy[key]?.autoGenerateWordByWord === undefined) continue;
+            await window.api.config.set(`${key}.autoGenerateWordByWord`, undefined);
+            delete legacy[key].autoGenerateWordByWord;
+          }
+        }
+        pendingWordTimingSettings = null;
         config.lyric.amllDbServer = normalizeTtmlServers(config.lyric.amllDbServer);
         deepAssign(
           system as unknown as Record<string, unknown>,
@@ -362,6 +393,7 @@ export const useSettingsStore = defineStore(
 
     /** 本地配置写入后处理 */
     const afterLocalChange = (path: string, value: unknown): void => {
+      if (path === "lyric.autoGenerateWordByWord") pendingWordTimingSettings = null;
       if (path === "appearance.sidebarCollapsed" && value === true) {
         appearance.sidebarHoverExpand = false;
       } else if (path === "appearance.sidebarHoverExpand" && value === true) {
@@ -414,24 +446,30 @@ export const useSettingsStore = defineStore(
       serializer: {
         serialize: JSON.stringify,
         /**
-         * 在合并默认值前迁移旧版拖拽右键开关
+         * 在合并默认值前迁移旧版拖拽右键开关和播放器布局
          * @param value - 本地设置存档
          * @returns 已迁移的设置，保留用户保存的三选一行为
          */
         deserialize: (value: string) => {
           const state = JSON.parse(value) as {
             appearance?: Partial<AppearanceSettings> & { cancelDragOnRightClick?: boolean };
+            player?: Partial<PlayerSettings> & { coverLayout?: "default" | "fullscreen" };
           };
           if (state.appearance) {
             state.appearance.dragRightClickAction ??=
               state.appearance.cancelDragOnRightClick === false ? "keep" : "cancel";
             delete state.appearance.cancelDragOnRightClick;
           }
+          if (state.player) {
+            state.player.layout ??=
+              state.player.coverLayout === "fullscreen" ? "fullCover" : "classic";
+            delete state.player.coverLayout;
+          }
           return state;
         },
       },
       afterHydrate: ({ store }) => {
-        const { lyric, appearance, preset, player } = store as unknown as {
+        const { lyric, appearance, player, preset } = store as unknown as {
           lyric: LyricSettings;
           appearance: AppearanceSettings;
           player: PlayerSettings;

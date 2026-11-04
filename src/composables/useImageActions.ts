@@ -67,7 +67,12 @@ export const useImageActions = () => {
         if (!result.success) throw new Error(result.error || t("follow.imageMenu.copyFailed"));
         toast.success(t("follow.imageMenu.copyDone"));
       } else if (action === "saveAs") {
-        const result = await window.api.system.saveFileAs(data, fileName);
+        const result = await window.api.system.saveFile(
+          data,
+          fileName,
+          t("follow.imageMenu.saveAs"),
+          "pictures",
+        );
         if (result.canceled) return;
         if (!result.success) throw new Error(result.error || t("follow.imageMenu.saveFailed"));
         toast.success(t("follow.imageMenu.saveDone"));
