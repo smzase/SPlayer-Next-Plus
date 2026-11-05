@@ -103,18 +103,29 @@ describe("上游设置迁移", () => {
   });
 
   it.each([
-    { desktop: true, taskbar: false, saved: undefined, expected: true },
-    { desktop: false, taskbar: true, saved: undefined, expected: true },
+    { desktop: true, taskbar: false, saved: undefined, expected: false },
+    { desktop: false, taskbar: true, saved: undefined, expected: false },
     { desktop: false, taskbar: false, saved: undefined, expected: false },
+    { desktop: true, taskbar: true, saved: undefined, expected: true },
+    { desktop: true, taskbar: undefined, saved: undefined, expected: true },
+    { desktop: undefined, taskbar: true, saved: undefined, expected: true },
+    { desktop: false, taskbar: undefined, saved: undefined, expected: false },
+    { desktop: undefined, taskbar: false, saved: undefined, expected: false },
+    { desktop: undefined, taskbar: undefined, saved: undefined, expected: false },
     { desktop: true, taskbar: true, saved: false, expected: false },
-  ])("合并旧逐字开关且不覆盖新版选择：$expected", async (sample) => {
+    { desktop: false, taskbar: false, saved: true, expected: true },
+  ])("迁移旧逐字开关时关闭优先且不覆盖新版选择：$desktop / $taskbar / $saved", async (sample) => {
     localStorage.setItem(
       "settings",
       JSON.stringify({ lyric: { autoGenerateWordByWord: sample.saved } }),
     );
     const config = structuredClone(defaultSystemConfig);
-    Object.assign(config.desktopLyric, { autoGenerateWordByWord: sample.desktop });
-    Object.assign(config.taskbarLyric, { autoGenerateWordByWord: sample.taskbar });
+    if (sample.desktop !== undefined) {
+      Object.assign(config.desktopLyric, { autoGenerateWordByWord: sample.desktop });
+    }
+    if (sample.taskbar !== undefined) {
+      Object.assign(config.taskbarLyric, { autoGenerateWordByWord: sample.taskbar });
+    }
     const set = vi.fn(async () => {});
     Object.assign(window.api, { config: { getAll: vi.fn(async () => config), set } });
     const pinia = createPinia();
@@ -129,8 +140,16 @@ describe("上游设置迁移", () => {
     expect(JSON.parse(localStorage.getItem("settings")!).lyric.autoGenerateWordByWord).toBe(
       sample.expected,
     );
-    expect(set).toHaveBeenCalledWith("desktopLyric.autoGenerateWordByWord", undefined);
-    expect(set).toHaveBeenCalledWith("taskbarLyric.autoGenerateWordByWord", undefined);
+    expect(set).toHaveBeenCalledTimes(
+      Number(sample.desktop !== undefined) + Number(sample.taskbar !== undefined),
+    );
+    if (sample.desktop !== undefined) {
+      expect(set).toHaveBeenCalledWith("desktopLyric.autoGenerateWordByWord", undefined);
+    }
+    if (sample.taskbar !== undefined) {
+      expect(set).toHaveBeenCalledWith("taskbarLyric.autoGenerateWordByWord", undefined);
+    }
+    expect(config.desktopLyric).not.toHaveProperty("autoGenerateWordByWord");
     expect(config.taskbarLyric).not.toHaveProperty("autoGenerateWordByWord");
     settings.lyric.autoGenerateWordByWord = false;
     await settings.syncSystem();

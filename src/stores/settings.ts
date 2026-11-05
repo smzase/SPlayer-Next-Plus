@@ -300,7 +300,7 @@ export const useSettingsStore = defineStore(
       }
     };
 
-    /** 从主进程同步配置，将旧窗口逐字生成开关迁移到全局设置 */
+    /** 从主进程同步配置，将旧窗口逐字生成开关迁移到全局，任一关闭时保持关闭 */
     const syncSystem = async (): Promise<void> => {
       try {
         const config = await window.api.config.getAll();
@@ -315,8 +315,8 @@ export const useSettingsStore = defineStore(
               lyric?: Partial<LyricSettings>;
             };
             if (saved.lyric?.autoGenerateWordByWord === undefined) {
-              lyric.autoGenerateWordByWord = legacyWindows.some(
-                (key) => legacy[key]?.autoGenerateWordByWord === true,
+              lyric.autoGenerateWordByWord = legacyWindows.every(
+                (key) => legacy[key]?.autoGenerateWordByWord !== false,
               );
               // 先保存全局选择，再清理旧字段，避免下次同步覆盖用户的新选择
               useSettingsStore().$persist();
