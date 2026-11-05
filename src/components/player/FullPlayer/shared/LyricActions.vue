@@ -18,7 +18,7 @@ const titaniumActive = computed(
     settings.player.playerBgType === "animation" && settings.player.playerBgRenderer === "titanium",
 );
 const settingsDialog = useSettingsDialog();
-const { immersive } = useFullPlayer();
+const { immersive, onBarEnter, onBarLeave } = useFullPlayer();
 
 /** 歌词偏移步长（ms） */
 const LYRIC_OFFSET_STEP = 500;
@@ -96,12 +96,14 @@ const clearLyricCache = async (): Promise<void> => {
   <div
     class="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 transition-opacity duration-300"
     :class="
-      immersive
-        ? 'opacity-0 pointer-events-none'
-        : offsetPopoverOpen || cachePopoverOpen
-          ? 'opacity-100 pointer-events-auto'
+      offsetPopoverOpen || cachePopoverOpen
+        ? 'opacity-100 pointer-events-auto'
+        : immersive
+          ? 'opacity-0 pointer-events-none'
           : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
     "
+    @mouseenter="onBarEnter"
+    @mouseleave="onBarLeave"
   >
     <SButton
       type="cover"

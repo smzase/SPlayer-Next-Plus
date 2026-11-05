@@ -23,5 +23,23 @@ export const parseLyric = (input: LyricInput, options: ParseOptions = {}): Lyric
       "",
     );
   }
-  return parseWithKit(normalized, options);
+  const result = parseWithKit(normalized, options);
+  const format = input.format ?? options.format ?? detectFormat(normalized.content);
+  const hasWordTimestamps = /<\d+:\d+(?:[.:]\d{1,3})?>|[^\]\s]\[\d+:\d+(?:[.:]\d{1,3})?\]/.test(
+    normalized.content,
+  );
+  if (format === "lrc" && !hasWordTimestamps) {
+    for (const line of result.lines) {
+      const word = line.words[0];
+      // 普通 LRC 的整行音译不是逐词时间轴，否则渲染器会误启用扫亮
+      if (
+        line.words.length === 1 &&
+        word.startTime === line.startTime &&
+        word.endTime === line.endTime
+      ) {
+        delete word.romanWord;
+      }
+    }
+  }
+  return result;
 };

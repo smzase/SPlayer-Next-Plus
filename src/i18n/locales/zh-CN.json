@@ -802,7 +802,10 @@
     "shuffleMode": {
       "on": "随机播放",
       "off": "顺序播放"
-    }
+    },
+    "progress": "播放进度",
+    "volume": "音量",
+    "lyric": "歌词"
   },
   "songList": {
     "reorder": {
@@ -1499,7 +1502,7 @@
     },
     "engine": {
       "label": "歌词渲染引擎",
-      "description": "选择用于歌词渲染与滚动的动效引擎"
+      "description": "选择用于歌词渲染与滚动的动效引擎，AM 风格播放器固定使用 AMLL"
     },
     "lyricEngine": {
       "physics": "默认",

@@ -95,6 +95,7 @@ const onMoreMenuSelect = (key: string): void => {
       <SPopover trigger="hover" side="top" :cover="cover" content-class="px-3 pb-2 pt-3">
         <template #trigger>
           <SButton
+            :data-player-control="cover ? 'volume' : undefined"
             :type="buttonType"
             variant="ghost"
             circle
@@ -129,6 +130,7 @@ const onMoreMenuSelect = (key: string): void => {
       </SPopover>
     </div>
     <SButton
+      :data-player-control="cover ? 'desktop-lyric' : undefined"
       :type="lyricButtonType"
       :variant="isDesktopLyricOpen ? 'tertiary' : 'ghost'"
       circle
@@ -154,6 +156,7 @@ const onMoreMenuSelect = (key: string): void => {
     <!-- 全屏播放器内播放列表 -->
     <SButton
       v-else-if="cover"
+      :data-player-control="cover ? 'queue' : undefined"
       :type="buttonType"
       :variant="status.fullQueueOpen ? 'tertiary' : 'ghost'"
       circle
@@ -194,7 +197,14 @@ const onMoreMenuSelect = (key: string): void => {
       @select="onMoreMenuSelect"
     >
       <template #trigger>
-        <SButton :type="buttonType" variant="ghost" circle size="large" :class="mutedClass">
+        <SButton
+          :data-player-control="cover ? 'more-tools' : undefined"
+          :type="buttonType"
+          variant="ghost"
+          circle
+          size="large"
+          :class="mutedClass"
+        >
           <template #icon><IconLucideMoreVertical /></template>
         </SButton>
       </template>

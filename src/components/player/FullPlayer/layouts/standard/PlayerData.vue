@@ -11,7 +11,7 @@ import {
 } from "@/utils/navigate";
 import { getValidArtists } from "@shared/utils/track";
 import IconLucidePodcast from "~icons/lucide/podcast";
-import { setPlayerExpanded } from "@/services/playerTransition";
+import { setPlayerExpanded, playerLayoutTransitionActive } from "@/services/playerTransition";
 
 const { t } = useI18n();
 
@@ -151,17 +151,24 @@ const alignItems = computed(() => {
 <template>
   <div
     v-if="displayTrack"
-    class="w-full flex flex-col gap-[0.5em] overflow-hidden px-2"
+    class="player-data w-full flex flex-col gap-[0.5em] px-2"
     style="font-size: clamp(12px, calc(14 / 1080 * 100vh), 16px)"
-    :class="alignItems"
+    :class="[alignItems, playerLayoutTransitionActive ? 'overflow-visible' : 'overflow-hidden']"
   >
     <!-- 标题 -->
-    <SMarquee fit class="max-w-full text-[2em] font-semibold leading-tight">
+    <SMarquee
+      data-player-control="title"
+      data-player-control-kind="text"
+      fit
+      class="max-w-full text-[2em] font-semibold leading-tight"
+    >
       {{ displayTrack.title }}
     </SMarquee>
     <!-- 副标题/注释 -->
     <div
       v-if="!simple && displayTrack.comment"
+      data-player-control="subtitle"
+      data-player-control-kind="text"
       class="max-w-full text-[1.4em] text-cover/40 truncate"
     >
       {{ displayTrack.comment }}
@@ -169,23 +176,29 @@ const alignItems = computed(() => {
     <!-- 元信息标签行 -->
     <div class="flex items-center gap-1.5 text-[1em] my-1 text-cover/60">
       <span
+        data-player-control="source"
+        data-player-control-kind="text"
         class="inline-flex items-center justify-center leading-none px-1.5 py-1.2 rounded-md border border-solid border-cover/30"
       >
         {{ sourceLabel }}
       </span>
       <span
+        data-player-control="audio-info"
+        data-player-control-kind="text"
         class="inline-flex items-center gap-1 leading-none px-1.5 py-1.2 rounded-md border border-solid border-cover/30 cursor-pointer transition-colors hover:border-cover/60"
         @click="status.audioInfoOpen = true"
       >
         <IconSpLossless v-if="showLosslessIcon" class="text-[1.4em] -my-[0.4em]" />
         {{ qualityLabel }}
       </span>
-      <LyricSourceSelect />
+      <div data-player-control="lyric-source"><LyricSourceSelect /></div>
     </div>
     <!-- 歌手 -->
     <div class="max-w-full flex items-center gap-1.5 text-[1.2em] text-cover/60">
-      <IconLucideMic class="shrink-0 translate-y-px text-cover/40" />
-      <span class="truncate">
+      <span data-player-control="artist-icon" class="shrink-0 translate-y-px text-cover/40">
+        <IconLucideMic />
+      </span>
+      <span data-player-control="artists" data-player-control-kind="text" class="truncate">
         <template v-if="artists.length">
           <template v-for="(artist, index) in artists" :key="artist.id ?? index">
             <span
@@ -203,7 +216,12 @@ const alignItems = computed(() => {
       </span>
     </div>
     <!-- 专辑 -->
-    <div v-if="albumText" class="max-w-full flex items-center gap-1.5 text-[1.2em] text-cover/60">
+    <div
+      v-if="albumText"
+      data-player-control="album"
+      data-player-control-kind="text"
+      class="max-w-full flex items-center gap-1.5 text-[1.2em] text-cover/60"
+    >
       <IconLucidePodcast v-if="isPodcastVoice" class="shrink-0 translate-y-px text-cover/40" />
       <IconLucideDisc3 v-else class="shrink-0 translate-y-px text-cover/40" />
       <span
@@ -217,6 +235,8 @@ const alignItems = computed(() => {
     <!-- 播放来源 -->
     <div
       v-if="!simple && settings.player.showPlaybackSource && playbackSourceText"
+      data-player-control="playback-source"
+      data-player-control-kind="text"
       class="max-w-full flex items-center gap-1.5 text-[1.2em] text-cover/60"
     >
       <IconLucideLink2 class="shrink-0 translate-y-px text-cover/40" />
@@ -230,3 +250,10 @@ const alignItems = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.player-data {
+  /* 与 AM 控件共用系统字体，避免字号与字重插值时反复遍历中文回退字体 */
+  font-family: var(--user-font, system-ui), var(--app-font);
+}
+</style>

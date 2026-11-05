@@ -7,10 +7,13 @@ import { getCurrentTime } from "@/services/playback";
 import Lyrics from "@/components/player/Lyrics/index.vue";
 import * as player from "@/core/player";
 import { useFullPlayer } from "../context";
+import type { PlayerLayout } from "@/types/settings";
 
 const props = defineProps<{
   /** 当前布局下歌词区域是否可见 */
   visible: boolean;
+  /** 当前布局，决定歌词头部信息与遮罩 */
+  layout: PlayerLayout;
 }>();
 
 const status = useStatusStore();
@@ -54,7 +57,7 @@ const onReady = (): void => {
   onLyricReady();
 };
 
-// 挂载前记录初始时间；布局切换重建时同样生效。无歌词时引擎不会挂载，直接按就绪处理
+// 挂载前记录初始时间，无歌词时引擎不会挂载，直接按就绪处理
 watch(
   lyricMounted,
   (mounted) => {
@@ -82,13 +85,17 @@ watch(
 
 // 切换歌词引擎时，重新计算初始并推送时间
 watch(
-  () => settings.lyric.engine,
+  () => settings.lyricEngine,
   () => {
     initialLyricTimeMs.value = lyricTimeMs();
     nextTick(syncActivity);
   },
 );
 
+/**
+ * 跳转到点击的歌词并恢复播放
+ * @param timeMs - 目标时间（毫秒）
+ */
 const handleLyricSeek = async (timeMs: number): Promise<void> => {
   await player.seek(timeMs);
   if (!status.isPlaying) await player.play();
@@ -111,10 +118,21 @@ const lyricSubFontSize = computed(() => {
 <template>
   <!-- 字号设在外层，让布局插入的头部信息与歌词同比缩放 -->
   <div class="relative flex-1 min-h-0 flex flex-col" :style="{ fontSize: lyricFontSize }">
-    <slot name="header" />
+    <div
+      v-if="layout === 'fullCover' || layout === 'fullLyric'"
+      data-player-layout="metadata"
+      class="shrink-0 pt-2 pb-6"
+      :class="layout === 'fullCover' ? 'pl-[calc(1em-0.5rem)]' : ''"
+    >
+      <PlayerData :align="layout === 'fullCover' ? 'left' : undefined" simple />
+    </div>
     <div
       data-player-layout="lyric"
       class="lyric-area relative flex-1 min-h-0"
+      :class="{
+        'lyric-shadow': settings.lyric.lyricBlendMode === 'normal',
+        'apple-mask': layout === 'apple',
+      }"
       :style="{
         '--lp-credit-opacity': '1',
         '--lp-sub-font-size': lyricSubFontSize,
@@ -148,7 +166,6 @@ const lyricSubFontSize = computed(() => {
 
 <style scoped>
 .lyric-area {
-  filter: drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.2));
   mask: linear-gradient(
     180deg,
     hsla(0, 0%, 100%, 0) 0,
@@ -158,5 +175,18 @@ const lyricSubFontSize = computed(() => {
     hsla(0, 0%, 100%, 0.6) 85%,
     hsla(0, 0%, 100%, 0)
   );
+}
+
+/* 引擎替换在首帧就绪时直接显示，由外层实时位移衔接布局 */
+.lyric-area :deep(.amll-lyrics-container) {
+  transition: none;
+}
+
+.lyric-shadow {
+  filter: drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.2));
+}
+
+.apple-mask {
+  mask-image: linear-gradient(transparent, black 10%, black 90%, transparent);
 }
 </style>

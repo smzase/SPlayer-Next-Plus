@@ -14,18 +14,15 @@ const LAYOUT_OPTIONS: { value: PlayerLayout; labelKey: string }[] = [
 
 const { t } = useI18n();
 const settings = useSettingsStore();
-const { immersive, onBarEnter, onBarLeave } = useFullPlayer();
+const { immersive, layoutMenuOpen, onBarEnter, onBarLeave } = useFullPlayer();
 const { isFullscreen, toggleFullscreen } = useWindowControls();
 
-/** 布局弹层是否打开；打开期间顶栏保持可见 */
-const layoutPopoverOpen = ref(false);
-
 /**
- * 切换播放器布局，先收起弹层避免其被布局过渡的快照分组盖住
+ * 收起布局弹层并切换播放器布局
  * @param layout - 目标布局
  */
 const selectLayout = (layout: PlayerLayout): void => {
-  layoutPopoverOpen.value = false;
+  layoutMenuOpen.value = false;
   settings.player.layout = layout;
 };
 </script>
@@ -34,7 +31,7 @@ const selectLayout = (layout: PlayerLayout): void => {
   <div
     data-player-layout="top-bar"
     class="absolute top-0 inset-x-0 h-14 z-10 app-drag-region transition-opacity duration-400 flex items-center justify-between px-3"
-    :class="immersive && !layoutPopoverOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'"
+    :class="immersive && !layoutMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'"
     @mouseenter="onBarEnter"
     @mouseleave="onBarLeave"
   >
@@ -44,7 +41,7 @@ const selectLayout = (layout: PlayerLayout): void => {
     </div>
     <div class="app-no-drag flex items-center gap-3">
       <SPopover
-        v-model:open="layoutPopoverOpen"
+        v-model:open="layoutMenuOpen"
         trigger="click"
         side="bottom"
         align="end"

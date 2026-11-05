@@ -79,6 +79,7 @@ describe("歌词底部信息与曲尾滚动", () => {
   });
 
   afterEach(() => {
+    document.body.innerHTML = "";
     frames.clear();
     observers.clear();
     vi.unstubAllGlobals();
@@ -118,6 +119,7 @@ describe("歌词底部信息与曲尾滚动", () => {
     ["默认", DefaultLyrics],
   ] as const)("%s 引擎关闭底部信息时不留下占位节点，切换设置立即生效", async (_name, component) => {
     const wrapper = mount(component, {
+      attachTo: document.body,
       props: { lyricLines: lines, initialTime: 1500 },
       global: { components: { LyricCredit }, mocks: { $t: (key: string) => key } },
     });
@@ -138,6 +140,7 @@ describe("歌词底部信息与曲尾滚动", () => {
 
   it("AMLL 最后一行结束后保持滚动位置，启用底部信息后才向上移", async () => {
     const wrapper = mount(AMLLLyrics, {
+      attachTo: document.body,
       props: { lyricLines: lines, initialTime: 1500, playing: true },
       global: { components: { LyricCredit }, mocks: { $t: (key: string) => key } },
     });

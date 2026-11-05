@@ -3,9 +3,12 @@ import { useStatusStore } from "@/stores/status";
 import { useMediaStore } from "@/stores/media";
 import { setPlayerExpanded } from "@/services/playerTransition";
 import { useFullPlayer } from "../../context";
+import { useSettingsStore } from "@/stores/settings";
+import AppleControlThumb from "./AppleControlThumb.vue";
 
 const { t } = useI18n();
 const status = useStatusStore();
+const settings = useSettingsStore();
 const media = useMediaStore();
 const { showLyric } = storeToRefs(status);
 const { onBarEnter, onBarLeave } = useFullPlayer();
@@ -20,6 +23,7 @@ const infoCentered = computed(() => !status.fullQueueOpen && centeredWithoutQueu
 
 const lyricVisible = computed(() => showLyric.value && hasLyric.value && !status.fullQueueOpen);
 
+/** 切换歌词面板，队列打开时先返回歌词 */
 const toggleLyric = (): void => {
   if (status.fullQueueOpen) {
     status.fullQueueOpen = false;
@@ -31,44 +35,26 @@ const toggleLyric = (): void => {
 </script>
 
 <template>
-  <PlayerTopBar />
-  <!-- 收起把手 -->
-  <div class="app-no-drag absolute top-4 left-1/2 -translate-x-1/2 z-20">
-    <SButton
-      type="cover"
-      variant="ghost"
-      size="auto"
-      class="px-4 py-3 rounded-full"
-      :aria-label="t('player.collapse')"
-      @click="setPlayerExpanded(false)"
-    >
-      <span class="block w-14 h-1.2 rounded-full bg-cover/40" />
-    </SButton>
-  </div>
-  <div class="absolute top-14 inset-x-0 bottom-16">
-    <!-- 左侧封面与控制 -->
-    <div
-      class="absolute inset-y-0 left-0 w-[45%] flex items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.5,0,0.5,1)]"
-      :style="{ transform: infoCentered ? 'translateX(calc(50vw - 50%))' : undefined }"
-    >
-      <div class="w-[min(50vh,38vw)] flex flex-col gap-[4vh]">
-        <PlayerCover
-          class="w-full aspect-square rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.3)] transition-shadow duration-500 ease-out"
-        />
-        <AppleControls />
-      </div>
+  <div
+    class="apple-layout"
+    :class="{ 'info-centered': infoCentered, 'motion-reduced': settings.reducedMotion }"
+  >
+    <AppleControlThumb class="thumb" @collapse="setPlayerExpanded(false)" />
+    <div class="cover">
+      <div id="player-cover-apple" class="size-full" />
     </div>
+    <div class="controls"><AppleControls /></div>
     <!-- 右侧歌词 -->
     <div
-      class="group absolute inset-y-0 right-0 w-[55%] pr-20 flex flex-col transition-opacity duration-500 ease-[cubic-bezier(0.5,0,0.5,1)]"
+      class="lyric group flex flex-col"
       :class="lyricVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'"
     >
-      <PlayerLyric :visible="lyricVisible" />
+      <div id="player-lyric-apple" class="flex min-h-0 flex-1 flex-col" />
       <LyricActions />
     </div>
     <!-- 播放队列 -->
     <div
-      class="absolute inset-y-0 right-0 w-[55%] pl-4 py-6 flex items-center"
+      class="queue pl-4 py-6 flex items-center"
       :class="status.fullQueueOpen ? '' : 'pointer-events-none'"
     >
       <!-- 封面需移开时延后淡入 -->
@@ -83,34 +69,193 @@ const toggleLyric = (): void => {
         </div>
       </Transition>
     </div>
-  </div>
-  <!-- 右下角开关 -->
-  <div
-    data-player-layout="bottom-bar"
-    class="absolute bottom-4 right-6 h-16 z-10 flex items-center gap-4"
-    @mouseenter="onBarEnter"
-    @mouseleave="onBarLeave"
-  >
-    <SButton
-      type="cover"
-      variant="text"
-      size="auto"
-      class="opacity-45 hover:opacity-80"
-      :disabled="!hasLyric"
-      @click="toggleLyric"
+    <!-- 右下角开关 -->
+    <div
+      data-player-layout="bottom-bar"
+      class="bottom-controls z-10"
+      @mouseenter="onBarEnter"
+      @mouseleave="onBarLeave"
     >
-      <IconSpAmLyricsActive v-if="lyricVisible" class="size-9" />
-      <IconSpAmLyrics v-else class="size-9" />
-    </SButton>
-    <SButton
-      type="cover"
-      variant="text"
-      size="auto"
-      class="opacity-45 hover:opacity-80"
-      @click="status.fullQueueOpen = !status.fullQueueOpen"
-    >
-      <IconSpAmPlaylistActive v-if="status.fullQueueOpen" class="size-9" />
-      <IconSpAmPlaylist v-else class="size-9" />
-    </SButton>
+      <SButton
+        data-player-control="lyric-toggle"
+        type="cover"
+        variant="text"
+        size="auto"
+        class="opacity-45 hover:opacity-80"
+        :aria-label="t('player.lyric')"
+        :disabled="!hasLyric"
+        @click="toggleLyric"
+      >
+        <IconSpAmLyricsActive v-if="lyricVisible" class="size-9" />
+        <IconSpAmLyrics v-else class="size-9" />
+      </SButton>
+      <SButton
+        data-player-control="queue"
+        type="cover"
+        variant="text"
+        size="auto"
+        class="opacity-45 hover:opacity-80"
+        @click="status.fullQueueOpen = !status.fullQueueOpen"
+      >
+        <IconSpAmPlaylistActive v-if="status.fullQueueOpen" class="size-9" />
+        <IconSpAmPlaylist v-else class="size-9" />
+      </SButton>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.thumb {
+  grid-column: info-side;
+  grid-row: thumb;
+
+  justify-self: center;
+  margin: 2vh;
+
+  position: relative;
+}
+
+.cover {
+  aspect-ratio: 1 / 1;
+  grid-column: info-side;
+  grid-row: cover;
+  align-self: center;
+  justify-self: center;
+  width: var(--horizontal-layout-max-width);
+  height: var(--horizontal-layout-max-width);
+
+  position: relative;
+}
+
+.controls {
+  grid-column: info-side;
+  grid-row: music-info;
+
+  justify-self: center;
+
+  min-width: 0;
+  min-height: 0;
+  width: var(--horizontal-layout-max-width);
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  position: relative;
+  /* 与标准底栏保持相同层级，保证双向移动都在歌词上方 */
+  z-index: 10;
+
+  margin-top: calc(-8px + 1.75em);
+}
+
+.lyric {
+  /* 工具栏与右侧留白共用悬停区域，绝对定位不能越出歌词容器 */
+  position: relative;
+  box-sizing: border-box;
+  grid-column: player-side / -1;
+  grid-row: 2 / 5;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.5s 0.25s cubic-bezier(0.5, 0, 0.5, 1);
+  padding-right: 15%;
+
+  @media screen and (max-width: 1600px), (max-height: 1000px) {
+    padding-right: 8%;
+  }
+}
+
+.bottom-controls {
+  grid-column: 1 / 4;
+  grid-row: buttom-controls;
+
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 4em;
+  padding-right: 4em;
+  padding-left: 4em;
+
+  @media screen and (max-width: 1600px), (max-height: 1000px) {
+    gap: 2em;
+    padding-right: 2em;
+    padding-left: 2em;
+  }
+}
+
+.apple-layout {
+  width: 100%;
+  height: 100%;
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows:
+    [drag-area] minmax(30px, 0.45fr)
+    [thumb] auto [cover] auto [music-info] 3fr [buttom-controls] 0fr 0.3fr;
+  /* 歌词过渡的临时宽度不能反向挤压封面与控件所在列 */
+  grid-template-columns:
+    [info-side] minmax(0, 0.45fr) [player-side] minmax(0, 0.55fr)
+    [side-controls] 0fr;
+  gap: 8px;
+  transition: all 0.5s ease-in-out;
+  left: 0%;
+
+  --hide-lyric-left: 61.111111%;
+
+  .thumb,
+  .cover,
+  .controls {
+    transition: left 0.5s cubic-bezier(0.5, 0, 0.5, 1);
+    left: 0%;
+  }
+
+  &.info-centered {
+    .lyric {
+      transition:
+        opacity 0.25s cubic-bezier(0.5, 0, 0.5, 1),
+        transform 0.5s cubic-bezier(0.5, 0, 0.5, 1);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .thumb,
+    .cover,
+    .controls {
+      left: var(--hide-lyric-left);
+    }
+  }
+
+  --horizontal-layout-max-width: min(50vh, 38vw);
+
+  @media screen and (max-height: 1000px) {
+    --horizontal-layout-max-width: min(45vh, 38vw);
+  }
+
+  @media screen and (max-height: 768px) {
+    font-size: 0.8em;
+    gap: 2px;
+    grid-template-rows:
+      [drag-area] minmax(30px, 0.45fr)
+      [thumb] auto [cover] auto [music-info] 3fr [buttom-controls] 0fr 0.2fr;
+  }
+}
+
+.queue {
+  grid-column: player-side;
+  grid-row: 2 / 5;
+  min-height: 0;
+}
+.motion-reduced :deep(*) {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apple-layout,
+  .apple-layout .thumb,
+  .apple-layout .cover,
+  .apple-layout .controls,
+  .lyric,
+  .queue {
+    transition: none;
+  }
+}
+</style>

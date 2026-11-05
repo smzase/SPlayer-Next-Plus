@@ -3,13 +3,23 @@ import type { Component } from "vue";
 import type { PlayerLayout } from "@/types/settings";
 import { useStatusStore } from "@/stores/status";
 import { useSettingsStore } from "@/stores/settings";
+import { useMediaStore } from "@/stores/media";
 import { useImmersiveMode } from "@/composables/useImmersiveMode";
-import { playerTransitionActive, switchPlayerLayout } from "@/services/playerTransition";
+import {
+  playerTransitionActive,
+  playerLayoutTransitionActive,
+  switchPlayerLayout,
+  cancelPlayerLayoutTransition,
+} from "@/services/playerTransition";
 import { fullPlayerContextKey } from "./context";
 import ClassicLayout from "./layouts/standard/ClassicLayout.vue";
 import FullCoverLayout from "./layouts/standard/FullCoverLayout.vue";
 import FullLyricLayout from "./layouts/standard/FullLyricLayout.vue";
 import AppleLayout from "./layouts/apple/AppleLayout.vue";
+import PlayerLyric from "./shared/PlayerLyric.vue";
+import PlayerCover from "./shared/PlayerCover.vue";
+import PlayerTopBar from "./shared/PlayerTopBar.vue";
+import PlayerBottomBar from "./layouts/standard/PlayerBottomBar.vue";
 
 /** 布局设置与布局组件的对应关系 */
 const LAYOUTS: Record<PlayerLayout, Component> = {
@@ -21,6 +31,7 @@ const LAYOUTS: Record<PlayerLayout, Component> = {
 
 const status = useStatusStore();
 const settings = useSettingsStore();
+const media = useMediaStore();
 const { isPlaying, isPlayerExpanded } = storeToRefs(status);
 
 const lyricMounted = ref(false);
@@ -35,8 +46,35 @@ const contentActive = computed(
   () => isPlayerExpanded.value && contentPrepared.value && visibility.value === "visible",
 );
 
-/** 实际渲染的布局，与设置解耦以便在切换前截取旧快照 */
+/** 实际渲染的布局，与设置解耦以便在切换前测量元素位置 */
 const layout = ref(settings.player.layout);
+const lyricTarget = ref(`#player-lyric-${layout.value}`);
+const coverTarget = ref(`#player-cover-${layout.value}`);
+// Teleport 更新目标时不会延迟解析，须等待新布局挂载完成再移动现有歌词节点
+watch(
+  layout,
+  (value) => {
+    lyricTarget.value = `#player-lyric-${value}`;
+    coverTarget.value = `#player-cover-${value}`;
+  },
+  { flush: "post" },
+);
+
+/** 切换经典布局的歌词显示，队列打开时先返回歌词 */
+const toggleLyric = (): void => {
+  if (status.fullQueueOpen) {
+    status.fullQueueOpen = false;
+    status.showLyric = true;
+  } else {
+    status.showLyric = !status.showLyric;
+  }
+};
+const lyricVisible = computed(
+  () =>
+    !status.fullQueueOpen &&
+    (media.parsedLyric.length > 0 || media.lyricLoading) &&
+    (layout.value === "fullCover" || layout.value === "fullLyric" || status.showLyric),
+);
 watch(
   () => settings.player.layout,
   (value) => switchPlayerLayout(() => (layout.value = value)),
@@ -132,13 +170,21 @@ const onAfterLeave = (): void => {
   visualizerMounted.value = false;
 };
 
-onBeforeUnmount(() => cancelIdleCallback(visualizerIdle));
+onBeforeUnmount(() => {
+  cancelIdleCallback(visualizerIdle);
+  cancelPlayerLayoutTransition();
+});
 
+const layoutMenuOpen = ref(false);
+const keepControlsVisible = computed(
+  () => layoutMenuOpen.value || playerLayoutTransitionActive.value,
+);
 const { immersive, onPlayerMouseEnter, onPlayerMouseLeave, onMainMove, onBarEnter, onBarLeave } =
-  useImmersiveMode(isPlayerExpanded);
+  useImmersiveMode(isPlayerExpanded, keepControlsVisible);
 
 provide(fullPlayerContextKey, {
   immersive,
+  layoutMenuOpen,
   lyricMounted,
   contentActive,
   onLyricReady,
@@ -164,7 +210,10 @@ provide(fullPlayerContextKey, {
       <div
         v-show="isPlayerExpanded"
         class="player-panel fixed inset-0 z-200 overflow-hidden text-cover"
-        :class="immersive ? 'cursor-none [&_*]:!cursor-none' : ''"
+        :class="{
+          'cursor-none [&_*]:!cursor-none': immersive,
+          'layout-changing': playerLayoutTransitionActive,
+        }"
         style="--lp-color: rgb(var(--s-cover))"
         @mouseenter="onPlayerMouseEnter"
         @mousemove="onMainMove"
@@ -176,7 +225,41 @@ provide(fullPlayerContextKey, {
           :show="isPlaying && immersive"
         />
         <component :is="LAYOUTS[layout]" />
+        <PlayerTopBar>
+          <template v-if="layout === 'classic'" #left>
+            <SButton
+              data-player-control="lyric-toggle"
+              type="cover"
+              variant="ghost"
+              circle
+              :size="40"
+              :disabled="!media.parsedLyric.length && !media.lyricLoading"
+              :class="lyricVisible ? 'opacity-100' : 'opacity-40'"
+              @click="toggleLyric"
+            >
+              <template #icon><IconLucideTextQuote /></template>
+            </SButton>
+          </template>
+        </PlayerTopBar>
+        <PlayerBottomBar v-if="layout !== 'apple'" />
+        <div id="player-cover-fullLyric" class="hidden" />
+        <!-- 复用已解码的图片，换布局不重新加载封面或播放入场动画 -->
+        <Teleport defer :to="coverTarget">
+          <PlayerCover :layout="layout" />
+        </Teleport>
+        <!-- 切换时只移动歌词宿主，复用引擎、字形节点与已解析歌词 -->
+        <Teleport defer :to="lyricTarget">
+          <PlayerLyric :layout="layout" :visible="lyricVisible" />
+        </Teleport>
       </div>
     </Transition>
   </Teleport>
 </template>
+
+<style scoped>
+/* 布局动画接管控件位置时，自动隐藏的透明度过渡不能遮住移动轨迹 */
+.layout-changing :deep([data-player-layout="top-bar"]),
+.layout-changing :deep([data-player-layout="bottom-bar"]) {
+  transition: none;
+}
+</style>

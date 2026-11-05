@@ -4,6 +4,8 @@ import type { InjectionKey, Ref } from "vue";
 export interface FullPlayerContext {
   /** 是否处于沉浸模式 */
   immersive: Readonly<Ref<boolean>>;
+  /** 布局菜单打开时保持整页控件可见 */
+  layoutMenuOpen: Ref<boolean>;
   /** 是否已允许挂载歌词引擎 */
   lyricMounted: Readonly<Ref<boolean>>;
   /** 展开完成且窗口可见，允许运行高频渲染 */

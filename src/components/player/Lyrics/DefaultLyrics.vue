@@ -143,6 +143,7 @@ const settings = useSettingsStore();
 const containerRef = ref<HTMLElement>();
 const bottomLineEl = ref<HTMLElement>();
 let renderer: LyricRenderer | null = null;
+let initialized = false;
 /** 冻结状态标志 */
 let isFrozen = false;
 /** 冻结期间收到的待应用歌词（父容器 display:none 时无法测量，需延迟） */
@@ -157,11 +158,13 @@ const setCurrentTime = (time: number, _isSeeking = false) => {
   renderer?.setCurrentTime(time);
 };
 
+/** 暂停隐藏或缓存中的引擎，停止渲染与尺寸监听 */
 const freeze = () => {
   isFrozen = true;
   renderer?.freeze();
 };
 
+/** 在重新显示时应用待更新歌词并恢复渲染 */
 const resume = () => {
   isFrozen = false;
   // 应用冻结期间缓冲的歌词变更
@@ -171,6 +174,11 @@ const resume = () => {
   }
   renderer?.resume();
 };
+
+onDeactivated(freeze);
+onActivated(() => {
+  if (initialized) emit("ready");
+});
 
 defineExpose({ setCurrentTime, freeze, resume });
 
@@ -198,7 +206,10 @@ onMounted(async () => {
   await new Promise<void>((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
   );
-  if (renderer === current) emit("ready");
+  if (renderer === current) {
+    initialized = true;
+    emit("ready");
+  }
 });
 
 onUnmounted(() => {

@@ -4,6 +4,7 @@ import type { LyricLine } from "lyric-kit";
 
 import { nextTick } from "vue";
 import { useSettingsStore } from "@/stores/settings";
+import { parseLyric } from "@/utils/lyric/parse";
 import DefaultLyrics from "./DefaultLyrics.vue";
 import Lyrics from "./index.vue";
 
@@ -82,6 +83,25 @@ describe("默认歌词引擎配置同步", () => {
         const classes = wrapper.classes().filter((value) => value.startsWith("lp-align-"));
         expect(classes).toEqual(alignment === "auto" ? [] : [`lp-align-${alignment}`]);
       }
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it("逐词音译开启时普通 LRC 仍使用静态整行层", () => {
+    const { lines } = parseLyric({
+      content: "[00:01]君の声\n[00:04]次の歌",
+      romaji: "[00:01]kimi no koe\n[00:04]tsugi no uta",
+    });
+    const wrapper = mount(DefaultLyrics, {
+      props: { lyricLines: lines, showRomanization: true, showWordRomanization: true },
+      global: lyricGlobals,
+    });
+    try {
+      const main = wrapper.get(".lp-main").element;
+      expect(main.textContent).toBe("君の声");
+      expect(main.children.length).toBe(0);
+      expect(wrapper.text()).toContain("kimi no koe");
     } finally {
       wrapper.unmount();
     }

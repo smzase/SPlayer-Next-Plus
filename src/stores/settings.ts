@@ -248,6 +248,22 @@ export const useSettingsStore = defineStore(
       amllResetLineTimestamps: true,
     });
 
+    /** AM 布局固定使用 AMLL，不覆盖其他布局保存的引擎偏好 */
+    const lyricEngine = computed({
+      get: () => (player.layout === "apple" ? "amll" : lyric.engine),
+      set: (engine: LyricSettings["engine"]) => {
+        if (player.layout !== "apple") lyric.engine = engine;
+      },
+    });
+
+    watch(
+      () => player.layout,
+      (layout) => {
+        if (layout === "apple") lyric.lyricBlendMode = "screen";
+      },
+      { flush: "sync" },
+    );
+
     /** 系统配置 - 传递主进程 */
     const system = reactive<SystemConfig>(structuredClone(defaultSystemConfig));
 
@@ -429,6 +445,7 @@ export const useSettingsStore = defineStore(
       player,
       preset,
       lyric,
+      lyricEngine,
       system,
       isDesktopLyricOpen,
       isDynamicIslandOpen,

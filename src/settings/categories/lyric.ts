@@ -19,7 +19,7 @@ const lyricSourcePreferenceOptions = [
 ];
 
 /** 当前歌词引擎 */
-const lyricEngine = () => useSettingsStore().lyric.engine;
+const lyricEngine = () => useSettingsStore().lyricEngine;
 
 const lyricCategory: SettingCategory = {
   id: "lyric",
@@ -148,7 +148,8 @@ const lyricCategory: SettingCategory = {
         {
           key: "engine",
           type: "select",
-          binding: { store: "settings", path: "lyric.engine" },
+          binding: { store: "settings", path: "lyricEngine" },
+          disabled: () => useSettingsStore().player.layout === "apple",
           options: [
             { value: "physics", labelKey: "settings.lyricEngine.physics" },
             { value: "amll", labelKey: "settings.lyricEngine.amll" },

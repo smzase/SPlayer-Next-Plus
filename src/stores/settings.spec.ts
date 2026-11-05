@@ -29,6 +29,63 @@ afterEach(() => {
 });
 
 describe("上游设置迁移", () => {
+  it.each(["physics", "amll"] as const)("AM 临时使用 AMLL，往返保留 %s 偏好", (engine) => {
+    setActivePinia(createPinia());
+    const settings = useSettingsStore();
+    settings.lyric.engine = engine;
+    settings.lyric.lyricBlendMode = "normal";
+    for (let index = 0; index < 3; index++) {
+      settings.player.layout = "apple";
+      expect(settings.lyricEngine).toBe("amll");
+      expect(settings.lyric.engine).toBe(engine);
+      expect(settings.lyric.lyricBlendMode).toBe("screen");
+      settings.lyric.lyricBlendMode = "plus-lighter";
+      settings.lyricEngine = "physics";
+      expect(settings.lyricEngine).toBe("amll");
+      expect(settings.lyric.engine).toBe(engine);
+      settings.player.layout = "classic";
+      expect(settings.lyricEngine).toBe(engine);
+    }
+    settings.lyricEngine = "physics";
+    expect(settings.lyric.engine).toBe("physics");
+    settings.$dispose();
+  });
+
+  it("保存并重新打开 AM 布局后，切回经典仍使用原有引擎", () => {
+    localStorage.setItem(
+      "settings",
+      JSON.stringify({
+        player: { layout: "apple" },
+        lyric: { engine: "physics", lyricBlendMode: "plus-lighter" },
+      }),
+    );
+    const pinia = createPinia();
+    pinia.use(persistedState);
+    createApp({}).use(pinia);
+    setActivePinia(pinia);
+    const settings = useSettingsStore();
+    expect(settings.lyricEngine).toBe("amll");
+    expect(settings.lyric.lyricBlendMode).toBe("plus-lighter");
+    settings.$persist();
+    expect(JSON.parse(localStorage.getItem("settings")!).lyric.engine).toBe("physics");
+    settings.$hydrate();
+    expect(settings.lyricEngine).toBe("amll");
+    settings.player.layout = "classic";
+    expect(settings.lyricEngine).toBe("physics");
+    settings.$dispose();
+  });
+
+  it("导入设置改变偏好时仍锁定 AM 的实际引擎", () => {
+    setActivePinia(createPinia());
+    const settings = useSettingsStore();
+    settings.player.layout = "apple";
+    settings.$patch({ lyric: { engine: "physics" } });
+    expect(settings.lyricEngine).toBe("amll");
+    settings.player.layout = "fullLyric";
+    expect(settings.lyricEngine).toBe("physics");
+    settings.$dispose();
+  });
+
   it.each([
     { stored: { coverLayout: "fullscreen" }, expected: "fullCover" },
     { stored: { coverLayout: "default" }, expected: "classic" },

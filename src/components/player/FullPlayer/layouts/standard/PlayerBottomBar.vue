@@ -71,11 +71,20 @@ const showComments = (): void => {
     @mouseleave="onBarLeave"
   >
     <div class="flex-1 min-w-0 flex items-center justify-start gap-2">
-      <SButton type="cover" variant="ghost" size="large" circle @click="setPlayerExpanded(false)">
+      <SButton
+        data-player-control="collapse"
+        data-player-control-kind="position"
+        type="cover"
+        variant="ghost"
+        size="large"
+        circle
+        @click="setPlayerExpanded(false)"
+      >
         <template #icon><IconLucideChevronDown /></template>
       </SButton>
       <SButton
         v-if="displayTrack?.source !== 'plugin'"
+        data-player-control="favorite"
         type="cover"
         variant="ghost"
         size="large"
@@ -91,6 +100,7 @@ const showComments = (): void => {
         </template>
       </SButton>
       <SButton
+        data-player-control="comments"
         type="cover"
         variant="ghost"
         size="large"
@@ -102,6 +112,7 @@ const showComments = (): void => {
       </SButton>
       <SButton
         v-if="displayTrack?.source === 'local' || displayTrack?.source === 'netease'"
+        data-player-control="playlist-add"
         type="cover"
         variant="ghost"
         size="large"
@@ -119,7 +130,7 @@ const showComments = (): void => {
         @select="onDownloadSelect"
       >
         <template #trigger>
-          <SButton type="cover" variant="ghost" size="large" circle>
+          <SButton data-player-control="download" type="cover" variant="ghost" size="large" circle>
             <template #icon><IconLucideDownload /></template>
           </SButton>
         </template>
@@ -128,6 +139,7 @@ const showComments = (): void => {
     <div class="shrink-0 flex flex-col items-center gap-1 w-[clamp(360px,35%,480px)]">
       <div class="flex items-center gap-3">
         <SButton
+          data-player-control="shuffle"
           type="cover"
           variant="ghost"
           circle
@@ -147,6 +159,7 @@ const showComments = (): void => {
           </template>
         </SButton>
         <SButton
+          data-player-control="previous"
           type="cover"
           variant="ghost"
           circle
@@ -156,6 +169,7 @@ const showComments = (): void => {
           <template #icon><IconLucideSkipBack /></template>
         </SButton>
         <SButton
+          data-player-control="play"
           type="cover"
           variant="secondary"
           size="large"
@@ -172,6 +186,7 @@ const showComments = (): void => {
           </template>
         </SButton>
         <SButton
+          data-player-control="next"
           type="cover"
           variant="ghost"
           circle
@@ -181,6 +196,7 @@ const showComments = (): void => {
           <template #icon><IconLucideSkipForward /></template>
         </SButton>
         <SButton
+          data-player-control="repeat"
           type="cover"
           variant="ghost"
           circle
@@ -200,9 +216,16 @@ const showComments = (): void => {
           class="text-xs text-cover/50 tabular-nums min-w-9 text-center cursor-pointer px-1.5 py-0.5 rounded-md transition-colors hover:bg-cover/10"
           @click="toggleTimeFormat"
         >
-          {{ timeDisplay[0] }}
+          <span
+            data-player-control="time-elapsed"
+            data-player-control-kind="text"
+            class="inline-block"
+          >
+            {{ timeDisplay[0] }}
+          </span>
         </span>
         <SSlider
+          data-player-control="progress"
           :model-value="position"
           :glow="status.transitioning"
           :min="0"
@@ -217,7 +240,13 @@ const showComments = (): void => {
           class="text-xs text-cover/50 tabular-nums min-w-9 text-center cursor-pointer px-1.5 py-0.5 rounded-md transition-colors hover:bg-cover/10"
           @click="toggleTimeFormat"
         >
-          {{ timeDisplay[1] }}
+          <span
+            data-player-control="time-duration"
+            data-player-control-kind="text"
+            class="inline-block"
+          >
+            {{ timeDisplay[1] }}
+          </span>
         </span>
       </div>
     </div>

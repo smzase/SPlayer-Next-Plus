@@ -332,12 +332,12 @@ const setCurrentTime = (time: number, isSeek?: boolean) => {
   playerRef.value?.setCurrentTime(time, isSeek);
 };
 
-// 隐藏界面或休眠时调用
+/** 隐藏或缓存引擎时停止 Core 与渲染循环 */
 const freeze = () => {
   isFrozen.value = true;
 };
 
-// 恢复播放和滚动测量
+/** 应用等待中的歌词并恢复播放和滚动测量 */
 const resume = () => {
   if (!initialized.value) {
     isFrozen.value = false;
@@ -351,6 +351,11 @@ const resume = () => {
   }
   isFrozen.value = false;
 };
+
+onDeactivated(freeze);
+onActivated(() => {
+  if (initialized.value) emit("ready");
+});
 
 defineExpose({
   setCurrentTime,

@@ -802,7 +802,10 @@
     "shuffleMode": {
       "on": "Shuffle on",
       "off": "Shuffle off"
-    }
+    },
+    "progress": "Playback progress",
+    "volume": "Volume",
+    "lyric": "Lyrics"
   },
   "songList": {
     "reorder": {
@@ -1499,7 +1502,7 @@
     },
     "engine": {
       "label": "Lyric Engine",
-      "description": "Choose the engine type used for lyric rendering and scrolling"
+      "description": "Choose the engine used for lyric rendering and scrolling. The AM layout always uses AMLL"
     },
     "lyricEngine": {
       "physics": "Default",

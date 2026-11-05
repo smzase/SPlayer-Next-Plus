@@ -66,6 +66,7 @@ const onQualityChange = (value: string | number | boolean): void => {
     </template>
     <template #trigger>
       <span
+        :data-player-control="cover ? 'quality-menu' : undefined"
         :class="[
           chipBase,
           'cursor-pointer transition-colors',
@@ -85,6 +86,7 @@ const onQualityChange = (value: string | number | boolean): void => {
     side="top"
   >
     <span
+      :data-player-control="cover ? 'quality-menu' : undefined"
       :class="[
         chipBase,
         cover

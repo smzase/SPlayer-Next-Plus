@@ -25,19 +25,21 @@ const props = withDefaults(defineProps<SMarqueeProps>(), {
 
 const containerRef = ref<HTMLElement>();
 const textRef = ref<HTMLElement>();
-const isOverflowing = ref(false);
-const animDuration = ref("0s");
+const textWidth = ref(0);
+const containerWidth = ref(0);
+const isOverflowing = computed(() => textWidth.value > containerWidth.value);
+const animDuration = computed(() => `${textWidth.value / props.speed}s`);
 
 let resizeObserver: ResizeObserver | null = null;
 
-const check = () => {
-  const container = containerRef.value;
-  const text = textRef.value;
-  if (!container || !text) return;
-  const overflow = text.scrollWidth > container.clientWidth;
-  isOverflowing.value = overflow;
-  if (overflow) {
-    animDuration.value = `${text.scrollWidth / props.speed}s`;
+/**
+ * 使用浏览器完成布局后的尺寸，避免组件更新时同步读取宽度触发整页重排
+ * @param entries - 容器与原始文本的尺寸变化
+ */
+const check = (entries: ResizeObserverEntry[]): void => {
+  for (const entry of entries) {
+    if (entry.target === containerRef.value) containerWidth.value = entry.contentRect.width;
+    if (entry.target === textRef.value) textWidth.value = entry.contentRect.width;
   }
 };
 
@@ -45,10 +47,7 @@ onMounted(() => {
   resizeObserver = new ResizeObserver(check);
   if (containerRef.value) resizeObserver.observe(containerRef.value);
   if (textRef.value) resizeObserver.observe(textRef.value);
-  nextTick(check);
 });
-
-onUpdated(check);
 
 onUnmounted(() => {
   resizeObserver?.disconnect();
