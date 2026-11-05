@@ -13,23 +13,120 @@ const props = defineProps<{ layout: PlayerLayout }>();
 const settings = useSettingsStore();
 const media = useMediaStore();
 const status = useStatusStore();
+const coverVisible = computed(() => status.isPlayerExpanded && props.layout !== "fullLyric");
 
 /** 加载中的歌曲使用队列当前项作为封面兜底 */
 const displayTrack = computed(() => media.track ?? status.currentTrack);
 
 const coverSrc = computed(() =>
-  hdCache.value && hdCache.value.id === displayTrack.value?.id
+  displayTrack.value?.source === "local" && hdCache.value?.id === displayTrack.value.id
     ? hdCache.value.data
     : displayTrack.value?.coverOriginal || displayTrack.value?.cover,
 );
 
 watchEffect(async () => {
   const id = displayTrack.value?.id;
-  if (!status.isPlayerExpanded || status.trackLoading || !id) return;
+  if (!coverVisible.value || status.trackLoading || !id) return;
   if (displayTrack.value?.source !== "local" || hdCache.value?.id === id) return;
   const r = await window.api.player.getCoverRaw();
-  if (displayTrack.value?.id !== id || !r.success || !r.data) return;
+  if (
+    displayTrack.value?.source !== "local" ||
+    displayTrack.value.id !== id ||
+    !r.success ||
+    !r.data
+  )
+    return;
   hdCache.value = { id, data: r.data };
+});
+
+let layerId = 0;
+
+/** 创建封面图层，以递增标识丢弃迟到的解码结果 */
+const createLayer = () => ({
+  id: ++layerId,
+  src: coverSrc.value,
+  fallback: displayTrack.value?.cover,
+});
+
+const layers = shallowRef([createLayer()]);
+
+// 新图解码后才淡入，淡入结束前底层旧图保持不动，最多两层
+watch([coverSrc, () => displayTrack.value?.cover], async () => {
+  const layer = createLayer();
+  const decodes = [layer.src, layer.fallback].filter(Boolean).map((src) => {
+    const image = new Image();
+    image.src = src!;
+    return image.decode();
+  });
+  await Promise.any(decodes).catch(() => {});
+  if (layer.id === layerId) layers.value = [layers.value[0], layer];
+});
+
+const motion = shallowRef<{ key: string; src: string } | null>(null);
+const motionReady = ref(false);
+const videoRef = ref<HTMLVideoElement>();
+const motionKey = computed(() =>
+  JSON.stringify([
+    settings.player.motionCoverSource,
+    displayTrack.value?.source,
+    displayTrack.value?.serverId,
+    displayTrack.value?.serverRevision,
+    displayTrack.value?.id,
+  ]),
+);
+let motionRequest = 0;
+
+watch(
+  () =>
+    [
+      coverVisible.value && !status.trackLoading,
+      settings.player.motionCoverSource,
+      motionKey.value,
+    ] as const,
+  async ([active, source, key]) => {
+    const request = ++motionRequest;
+    if (motion.value && motion.value.key !== key) {
+      motion.value = null;
+      motionReady.value = false;
+    }
+    if (!active || source === "off" || !displayTrack.value || motion.value) return;
+    const src = await window.api.motionCover.resolve(toRaw(displayTrack.value), source);
+    if (src && request === motionRequest && motionKey.value === key) {
+      motion.value = { key, src };
+    }
+  },
+  { immediate: true },
+);
+
+const visibility = useDocumentVisibility();
+
+// 跟随播放暂停，窗口隐藏时停止解码
+watch(
+  [videoRef, () => status.isPlaying, visibility, coverVisible],
+  ([video, playing, visible, shown]) => {
+    if (!video) {
+      motionReady.value = false;
+      return;
+    }
+    if (playing && shown && visible === "visible") video.play().catch(() => {});
+    else video.pause();
+  },
+);
+
+/**
+ * 移除后立即释放解码器与缓冲，不等 GC
+ * @param el - 离场的视频元素
+ */
+const releaseVideo = (el: Element): void => {
+  const video = el as HTMLVideoElement;
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+};
+
+onBeforeUnmount(() => {
+  motionRequest++;
+  if (videoRef.value) releaseVideo(videoRef.value);
 });
 </script>
 
@@ -51,16 +148,37 @@ watchEffect(async () => {
     ]"
   >
     <!-- 切歌交叉淡入 -->
-    <Transition
-      :duration="500"
-      enter-active-class="z-1 transition-opacity duration-500 ease-linear"
+    <TransitionGroup
+      :css="!settings.reducedMotion"
+      enter-active-class="transition-opacity duration-500 ease-linear"
       enter-from-class="opacity-0"
+      @after-enter="layers = layers.slice(-1)"
     >
       <DetailCover
-        :key="displayTrack?.id"
-        :src="coverSrc"
-        :fallback="displayTrack?.cover"
+        v-for="layer in layers"
+        :key="layer.id"
+        :src="layer.src"
+        :fallback="layer.fallback"
         class="absolute! inset-0 size-full"
+      />
+    </TransitionGroup>
+    <!-- 动态封面 -->
+    <Transition
+      leave-active-class="transition-opacity duration-500"
+      leave-to-class="opacity-0"
+      @after-leave="releaseVideo"
+    >
+      <video
+        v-if="motion && coverVisible"
+        ref="videoRef"
+        :key="motion.src"
+        :src="motion.src"
+        muted
+        loop
+        playsinline
+        class="absolute inset-0 z-2 size-full object-cover transition-opacity duration-500"
+        :class="motionReady ? 'opacity-100' : 'opacity-0'"
+        @loadeddata="motionReady = true"
       />
     </Transition>
   </div>

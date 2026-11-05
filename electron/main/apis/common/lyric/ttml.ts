@@ -1,3 +1,6 @@
+import { buildFingerprint } from "@main/database/lyricMatchCache";
+import type { Track } from "@shared/types/player";
+import { pickBestCandidate, type LyricCandidate } from "./utils";
 import { coreLog } from "@main/utils/logger";
 import { appVersion } from "@main/utils/config";
 import { store } from "@main/store";
@@ -13,6 +16,17 @@ import {
 const TIMEOUT_MS = 8000;
 const USER_AGENT = `SPlayer-Next-Plus/${appVersion} (https://github.com/smzase/SPlayer-Next-Plus)`;
 
+/** 搜索接口单条结果中用到的部分 */
+interface AmllSong {
+  id: number;
+  musicNames: string[];
+  artistNames: string[];
+  albumNames: string[];
+}
+
+const SEARCH_PAGE_SIZE = "50";
+const OFFICIAL_API = OFFICIAL_AMLL_API.slice(0, OFFICIAL_AMLL_API.lastIndexOf("/"));
+
 interface FetchResult {
   content: string | null;
   stale?: string | null;
@@ -20,6 +34,9 @@ interface FetchResult {
 
 /** 请求完成即释放，预热与播放请求复用同一来源的进行中请求 */
 const inflight = new Map<string, Promise<FetchResult>>();
+
+/** 元数据搜索仅保留进行中的请求，完成后释放 */
+const searchInflight = new Map<string, Promise<string | null>>();
 
 /** 仅保留进行中的完整回退流程，结束后释放 */
 const pending = new Set<{
@@ -128,14 +145,21 @@ export const fetchTTML = (
 /**
  * 清缓存前等待关联的 TTML 预热与多源回退完成，避免晚到结果重新写入
  * @param targets - 歌曲关联的平台缓存键
+ * @param fingerprint - 歌曲的元数据指纹
  */
-export const waitForTrackTTML = async (targets: readonly LyricCacheTarget[]): Promise<void> => {
+export const waitForTrackTTML = async (
+  targets: readonly LyricCacheTarget[],
+  fingerprint?: string,
+): Promise<void> => {
   const requests = [...pending].filter((request) =>
     targets.some(
       (target) => target.platform === request.platform && request.ids.includes(target.id),
     ),
   );
-  await Promise.allSettled(requests.map((request) => request.promise));
+  await Promise.allSettled([
+    ...requests.map((request) => request.promise),
+    ...(fingerprint && searchInflight.has(fingerprint) ? [searchInflight.get(fingerprint)!] : []),
+  ]);
 };
 
 /**
@@ -145,4 +169,59 @@ export const waitForTrackTTML = async (targets: readonly LyricCacheTarget[]): Pr
  */
 export const prefetchTTML = (platform: TtmlPlatform, ids: readonly string[]): void => {
   void fetchTTML(platform, ids);
+};
+
+/**
+ * 请求官方 API，非 2xx 抛错，避免把网络问题记成未命中
+ * @param path - 接口路径与查询参数
+ * @returns 响应中的 data
+ */
+const requestOfficial = async <T>(path: string): Promise<T> => {
+  const res = await fetch(`${OFFICIAL_API}/${path}`, {
+    headers: { "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${path}`);
+  return ((await res.json()) as { data: T }).data;
+};
+
+/**
+ * 按歌曲元数据搜索 TTML，用于没有可用平台 ID 或 ID 未命中的歌曲
+ * @param track - 歌曲信息
+ * @returns TTML 文本，未匹配时为 null
+ */
+export const searchTTML = (track: Track): Promise<string | null> => {
+  if (!store.get("lyric.enableOnlineTTMLLyric") || !track.title) return Promise.resolve(null);
+  const fingerprint = buildFingerprint(track);
+  const existing = searchInflight.get(fingerprint);
+  if (existing) return existing;
+  const task = (async () => {
+    const cached = getCachedTTML("search", fingerprint, OFFICIAL_AMLL_API);
+    if (cached?.fresh) return cached.content;
+    try {
+      const query = new URLSearchParams({ musicName: track.title, pageSize: SEARCH_PAGE_SIZE });
+      const { items } = await requestOfficial<{ items: AmllSong[] }>(`search?${query}`);
+      // 接口的歌手条件要求整串包含，多歌手会漏，交给本地比对
+      const candidates: LyricCandidate<number>[] = items.flatMap((item) =>
+        item.musicNames.map((name) => ({
+          name,
+          artist: item.artistNames.join("&"),
+          album: item.albumNames[0],
+          extra: item.id,
+        })),
+      );
+      const best = pickBestCandidate(candidates, track);
+      const lyrics = best
+        ? (await requestOfficial<{ lyrics: string }>(`get?id=${best.extra}`)).lyrics
+        : null;
+      const content = lyrics?.trim() ? lyrics : null;
+      setCachedTTML("search", fingerprint, OFFICIAL_AMLL_API, content);
+      return content;
+    } catch (err) {
+      coreLog.warn(`[ttml] search ${track.title} failed:`, err);
+      return cached?.content ?? null;
+    }
+  })().finally(() => searchInflight.delete(fingerprint));
+  searchInflight.set(fingerprint, task);
+  return task;
 };

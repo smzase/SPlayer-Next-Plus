@@ -4,6 +4,7 @@
  * - lyrics:matchById(platform, id)         按 id 直取
  * - lyrics:matchByQuery(platform, track)   按 Track 元数据模糊搜索
  * - lyrics:fetchTTMLOverlay(track, platform) 抓 AMLL TTML DB 的高质量 TTML
+ * - lyrics:searchTTML(track)               按 Track 元数据搜索 AMLL TTML DB
  *
  * 同 key 的并发请求会被 dedup：连按多次切歌只发一次网络。
  */
@@ -12,7 +13,7 @@ import { ipcMain, dialog } from "electron";
 import * as netease from "@main/apis/common/lyric/netease";
 import * as qqmusic from "@main/apis/common/lyric/qqmusic";
 import * as kugou from "@main/apis/common/lyric/kugou";
-import { fetchTTML, waitForTrackTTML } from "@main/apis/common/lyric/ttml";
+import { fetchTTML, searchTTML, waitForTrackTTML } from "@main/apis/common/lyric/ttml";
 import { clearTrackLyricCache, getTrackLyricCacheTargets } from "@main/database/trackLyricCache";
 import { matchLocalTTML } from "@main/services/localLyricRepo";
 import { buildFingerprint, getMatchedId } from "@main/database/lyricMatchCache";
@@ -118,13 +119,14 @@ const resolveTTMLOverlay = async (
 export const registerLyricsIpc = (): void => {
   ipcMain.handle("lyrics:clearTrackCache", async (_evt, track: Track): Promise<void> => {
     const keys = new Set(ALL_PLATFORMS.map((platform) => `byQuery:${platform}:${track.id}`));
+    keys.add(`ttmlSearch:${buildFingerprint(track)}`);
     for (const { platform, id } of getTrackLyricCacheTargets(track)) {
       keys.add(`byId:${platform}:${id}`);
     }
     await Promise.allSettled(
       [...inflight].filter(([key]) => keys.has(key)).map(([, task]) => task),
     );
-    await waitForTrackTTML(getTrackLyricCacheTargets(track));
+    await waitForTrackTTML(getTrackLyricCacheTargets(track), buildFingerprint(track));
     clearTrackLyricCache(track);
   });
   ipcMain.handle("lyrics:matchById", (_evt, platform: Platform, id: string) =>
@@ -137,6 +139,16 @@ export const registerLyricsIpc = (): void => {
     dedup(`ttml:${platform}:${track.id}:${JSON.stringify(store.get("lyric.amllDbServer"))}`, () =>
       resolveTTMLOverlay(track, platform),
     ),
+  );
+  ipcMain.handle("lyrics:searchTTML", (_evt, track: Track) =>
+    dedup(`ttmlSearch:${buildFingerprint(track)}`, async (): Promise<LyricTTMLResponse> => {
+      try {
+        return { ok: true, data: await searchTTML(track) };
+      } catch (err) {
+        coreLog.warn(`[lyrics] searchTTML(${track.title}) failed:`, err);
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    }),
   );
   ipcMain.handle(
     "lyrics:matchLocalTTML",

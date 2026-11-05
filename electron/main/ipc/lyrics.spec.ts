@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   byId: vi.fn(),
   targets: vi.fn(),
   waitTTML: vi.fn(),
+  search: vi.fn(),
   clear: vi.fn(),
 }));
 vi.mock("electron", () => ({
@@ -22,12 +23,17 @@ vi.mock("@main/apis/common/lyric/netease", () => ({
 }));
 vi.mock("@main/apis/common/lyric/qqmusic", () => ({}));
 vi.mock("@main/apis/common/lyric/kugou", () => ({}));
-vi.mock("@main/apis/common/lyric/ttml", () => ({ waitForTrackTTML: state.waitTTML }));
+vi.mock("@main/apis/common/lyric/ttml", () => ({
+  waitForTrackTTML: state.waitTTML,
+  searchTTML: state.search,
+}));
 vi.mock("@main/database/trackLyricCache", () => ({
   getTrackLyricCacheTargets: state.targets,
   clearTrackLyricCache: state.clear,
 }));
-vi.mock("@main/database/lyricMatchCache", () => ({}));
+vi.mock("@main/database/lyricMatchCache", () => ({
+  buildFingerprint: (track: Track) => track.title,
+}));
 vi.mock("@main/services/localLyricRepo", () => ({}));
 vi.mock("@main/store", () => ({ store: { get: vi.fn() } }));
 vi.mock("@main/utils/logger", () => ({ coreLog: { warn: vi.fn() } }));
@@ -42,6 +48,7 @@ describe("单曲缓存清理 IPC", () => {
     state.clear.mockReset();
     state.query.mockReset();
     state.byId.mockReset();
+    state.search.mockReset();
     registerLyricsIpc();
   });
 
@@ -69,7 +76,7 @@ describe("单曲缓存清理 IPC", () => {
     state.targets.mockReturnValue(targets);
     finishQuery(null);
     await matching;
-    await vi.waitFor(() => expect(state.waitTTML).toHaveBeenCalledWith(targets));
+    await vi.waitFor(() => expect(state.waitTTML).toHaveBeenCalledWith(targets, track.title));
     expect(state.clear).not.toHaveBeenCalled();
     finishTTML();
     await clearing;
@@ -88,5 +95,21 @@ describe("单曲缓存清理 IPC", () => {
     expect(state.clear).toHaveBeenCalledWith(track);
     finish(null);
     await other;
+  });
+
+  it("清理等待同曲元数据搜索完成，防止结果在删除之后重新落盘", async () => {
+    let finish!: (value: string) => void;
+    state.search.mockReturnValue(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const searching = state.handlers.get("lyrics:searchTTML")!(null, track);
+    const clearing = state.handlers.get("lyrics:clearTrackCache")!(null, track);
+    expect(state.clear).not.toHaveBeenCalled();
+    finish("<tt>late</tt>");
+    await searching;
+    await clearing;
+    expect(state.clear).toHaveBeenCalledWith(track);
   });
 });

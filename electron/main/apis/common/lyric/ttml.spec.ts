@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AMLL_DB_SERVERS, OFFICIAL_AMLL_API } from "@shared/defaults/lyrics";
+import type { Track } from "@shared/types/player";
 
 const state = vi.hoisted(() => ({
   enabled: true,
@@ -16,6 +17,9 @@ vi.mock("@main/store", () => ({
 }));
 vi.mock("@main/utils/config", () => ({ appVersion: "1.3.5-beta.1" }));
 vi.mock("@main/utils/logger", () => ({ coreLog: { warn: vi.fn() } }));
+vi.mock("@main/database/lyricMatchCache", () => ({
+  buildFingerprint: (track: Track) => track.title,
+}));
 vi.mock("@main/database/lyricTtmlCache", () => ({
   getCachedTTML: (platform: string, id: string, source: string) => {
     const key = JSON.stringify([platform, id, source]);
@@ -26,7 +30,7 @@ vi.mock("@main/database/lyricTtmlCache", () => ({
     state.cache.set(JSON.stringify([platform, id, source]), { content, fresh: true });
   },
 }));
-import { fetchTTML, waitForTrackTTML } from "./ttml";
+import { fetchTTML, searchTTML, waitForTrackTTML } from "./ttml";
 
 describe("TTML 多源顺序回退", () => {
   it.each([
@@ -206,5 +210,69 @@ describe("TTML 多源顺序回退", () => {
     state.enabled = false;
     expect(await fetchTTML("netease", ["1"])).toBeNull();
     expect(state.fetch).not.toHaveBeenCalled();
+  });
+
+  describe("元数据搜索与多源缓存兼容", () => {
+    const track: Track = {
+      id: "local",
+      source: "local",
+      title: "测试歌曲",
+      artists: [{ id: "a", name: "测试歌手" }],
+      duration: 10000,
+    };
+    it("只对可信匹配拉取 TTML，并使用独立的搜索缓存键", async () => {
+      state.fetch
+        .mockResolvedValueOnce(
+          Response.json({
+            data: {
+              items: [
+                { id: 123, musicNames: [track.title], artistNames: ["测试歌手"], albumNames: [] },
+              ],
+            },
+          }),
+        )
+        .mockResolvedValueOnce(Response.json({ data: { lyrics: "<tt>found</tt>" } }));
+      expect(await searchTTML(track)).toBe("<tt>found</tt>");
+      expect(state.fetch.mock.calls[0][0]).toContain("search?musicName=");
+      expect(state.fetch.mock.calls[1][0]).toContain("get?id=123");
+      expect(state.write).toHaveBeenCalledWith(
+        "search",
+        track.title,
+        OFFICIAL_AMLL_API,
+        "<tt>found</tt>",
+      );
+      expect(await searchTTML(track)).toBe("<tt>found</tt>");
+      expect(state.fetch).toHaveBeenCalledTimes(2);
+    });
+    it("并发搜索复用请求，缓存清理等待结果写入", async () => {
+      let finish!: (response: Response) => void;
+      state.fetch.mockReturnValue(
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const first = searchTTML(track);
+      const second = searchTTML({ ...track, id: "another-id" });
+      let cleared = false;
+      const clearing = waitForTrackTTML([], track.title).then(() => {
+        cleared = true;
+      });
+      expect(state.fetch).toHaveBeenCalledTimes(1);
+      expect(cleared).toBe(false);
+      finish(Response.json({ data: { items: [] } }));
+      expect(await Promise.all([first, second])).toEqual([null, null]);
+      await clearing;
+      expect(cleared).toBe(true);
+      expect(state.write).toHaveBeenCalledWith("search", track.title, OFFICIAL_AMLL_API, null);
+    });
+    it("临时搜索失败保留旧结果，不刷新缓存时间", async () => {
+      state.cache.set(JSON.stringify(["search", track.title, OFFICIAL_AMLL_API]), {
+        content: "<tt>stale</tt>",
+        fresh: false,
+      });
+      state.fetch.mockRejectedValue(new Error("offline"));
+      expect(await searchTTML(track)).toBe("<tt>stale</tt>");
+      expect(state.write).not.toHaveBeenCalled();
+    });
   });
 });

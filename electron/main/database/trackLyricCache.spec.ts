@@ -45,6 +45,9 @@ describe("单曲歌词缓存清理", () => {
   afterEach(() => state.db?.close());
 
   it("删除本曲所有 TTML 源及普通缓存，保留其他歌曲和同 ID 的其他平台", () => {
+    state
+      .db!.prepare("INSERT INTO lyric_ttml_cache VALUES ('search', ?, 'official', 'old')")
+      .run(buildFingerprint(track));
     clearTrackLyricCache(track);
     expect(state.db!.prepare("SELECT platform, platform_id FROM lyric_cache").all()).toEqual([
       { platform: "netease", platform_id: "other" },

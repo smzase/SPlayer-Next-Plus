@@ -46,7 +46,7 @@ export const getTrackLyricCacheTargets = (track: Track): LyricCacheTarget[] => {
 };
 
 /**
- * 原子删除单曲普通歌词、各来源 TTML 和匹配记录
+ * 原子删除单曲普通歌词、各来源 TTML、元数据搜索和匹配记录
  * @param track - 待清理的歌曲
  */
 export const clearTrackLyricCache = (track: Track): void => {
@@ -61,6 +61,7 @@ export const clearTrackLyricCache = (track: Track): void => {
       removeLyric.run(platform, id);
       removeTTML.run(platform, id);
     }
+    removeTTML.run("search", buildFingerprint(track));
     db.prepare("DELETE FROM lyric_match_cache WHERE fingerprint = ?").run(buildFingerprint(track));
   })();
 };
