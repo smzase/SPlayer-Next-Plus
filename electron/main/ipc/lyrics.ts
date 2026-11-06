@@ -16,7 +16,7 @@ import * as kugou from "@main/apis/common/lyric/kugou";
 import { fetchTTML, searchTTML, waitForTrackTTML } from "@main/apis/common/lyric/ttml";
 import { clearTrackLyricCache, getTrackLyricCacheTargets } from "@main/database/trackLyricCache";
 import { matchLocalTTML } from "@main/services/localLyricRepo";
-import { buildFingerprint, getMatchedId } from "@main/database/lyricMatchCache";
+import { buildFingerprint, deleteMatchedId, getMatchedId } from "@main/database/lyricMatchCache";
 import { coreLog } from "@main/utils/logger";
 import { store } from "@main/store";
 import { ALL_PLATFORMS } from "@shared/types/platform";
@@ -44,11 +44,16 @@ const dedup = <T>(key: string, run: () => Promise<T>): Promise<T> => {
 
 /**
  * 按 (platform, id) 直取
- * @param platform 平台
- * @param id 平台 id
+ * @param platform - 平台
+ * @param id - 平台 id
+ * @param track - 用于酷狗候选校验的歌曲信息
  * @returns 歌词匹配结果
  */
-const resolveById = async (platform: Platform, id: string): Promise<LyricMatchResponse> => {
+const resolveById = async (
+  platform: Platform,
+  id: string,
+  track?: Track,
+): Promise<LyricMatchResponse> => {
   try {
     switch (platform) {
       case "netease":
@@ -56,7 +61,7 @@ const resolveById = async (platform: Platform, id: string): Promise<LyricMatchRe
       case "qqmusic":
         return { ok: true, data: await qqmusic.getByPlatformId(id) };
       case "kugou":
-        return { ok: true, data: await kugou.getByPlatformId(id) };
+        return { ok: true, data: await kugou.getByPlatformId(id, track) };
       default:
         return { ok: false, error: `unsupported platform: ${platform}` };
     }
@@ -129,11 +134,14 @@ export const registerLyricsIpc = (): void => {
     await waitForTrackTTML(getTrackLyricCacheTargets(track), buildFingerprint(track));
     clearTrackLyricCache(track);
   });
-  ipcMain.handle("lyrics:matchById", (_evt, platform: Platform, id: string) =>
-    dedup(`byId:${platform}:${id}`, () => resolveById(platform, id)),
+  ipcMain.handle("lyrics:matchById", (_evt, platform: Platform, id: string, track?: Track) =>
+    dedup(`byId:${platform}:${id}`, () => resolveById(platform, id, track)),
   );
   ipcMain.handle("lyrics:matchByQuery", (_evt, platform: Platform, track: Track) =>
     dedup(`byQuery:${platform}:${track.id}`, () => resolveByQuery(platform, track)),
+  );
+  ipcMain.handle("lyrics:forgetMatch", (_evt, track: Track, platform: Platform) =>
+    deleteMatchedId(buildFingerprint(track), platform),
   );
   ipcMain.handle("lyrics:fetchTTMLOverlay", (_evt, track: Track, platform: "netease" | "qqmusic") =>
     dedup(`ttml:${platform}:${track.id}:${JSON.stringify(store.get("lyric.amllDbServer"))}`, () =>

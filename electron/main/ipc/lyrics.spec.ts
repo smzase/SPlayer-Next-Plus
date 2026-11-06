@@ -5,6 +5,8 @@ const state = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
   query: vi.fn(),
   byId: vi.fn(),
+  kugouById: vi.fn(),
+  forget: vi.fn(),
   targets: vi.fn(),
   waitTTML: vi.fn(),
   search: vi.fn(),
@@ -22,7 +24,7 @@ vi.mock("@main/apis/common/lyric/netease", () => ({
   getByPlatformId: state.byId,
 }));
 vi.mock("@main/apis/common/lyric/qqmusic", () => ({}));
-vi.mock("@main/apis/common/lyric/kugou", () => ({}));
+vi.mock("@main/apis/common/lyric/kugou", () => ({ getByPlatformId: state.kugouById }));
 vi.mock("@main/apis/common/lyric/ttml", () => ({
   waitForTrackTTML: state.waitTTML,
   searchTTML: state.search,
@@ -33,6 +35,7 @@ vi.mock("@main/database/trackLyricCache", () => ({
 }));
 vi.mock("@main/database/lyricMatchCache", () => ({
   buildFingerprint: (track: Track) => track.title,
+  deleteMatchedId: state.forget,
 }));
 vi.mock("@main/services/localLyricRepo", () => ({}));
 vi.mock("@main/store", () => ({ store: { get: vi.fn() } }));
@@ -48,6 +51,8 @@ describe("单曲缓存清理 IPC", () => {
     state.clear.mockReset();
     state.query.mockReset();
     state.byId.mockReset();
+    state.kugouById.mockReset().mockResolvedValue(null);
+    state.forget.mockReset();
     state.search.mockReset();
     registerLyricsIpc();
   });
@@ -95,6 +100,14 @@ describe("单曲缓存清理 IPC", () => {
     expect(state.clear).toHaveBeenCalledWith(track);
     finish(null);
     await other;
+  });
+
+  it("酷狗按 ID 查询传递歌曲信息，拒绝匹配时仅删除对应平台映射", async () => {
+    await state.handlers.get("lyrics:matchById")!(null, "kugou", "hash", track);
+    expect(state.kugouById).toHaveBeenCalledWith("hash", track);
+    await state.handlers.get("lyrics:forgetMatch")!(null, track, "kugou");
+    expect(state.forget).toHaveBeenCalledWith(track.title, "kugou");
+    expect(state.clear).not.toHaveBeenCalled();
   });
 
   it("清理等待同曲元数据搜索完成，防止结果在删除之后重新落盘", async () => {

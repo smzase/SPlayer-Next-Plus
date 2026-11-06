@@ -26,6 +26,8 @@ export type LyricData = {
   wordTimed?: boolean;
   /** 在线歌词所属平台，仅 source=online 时有值 */
   platform?: Platform;
+  /** 与基准比较得出的时间校正量，解析后加到歌词时间上 */
+  timeShiftMs?: number;
 } | null;
 
 /** 平台额外字段 */
@@ -54,10 +56,12 @@ export type LyricTTMLResponse = { ok: true; data: string | null } | { ok: false;
 export interface LyricsApi {
   /** 清理指定歌曲的在线歌词、TTML 和匹配缓存 */
   clearTrackCache: (track: Track) => Promise<void>;
-  /** 按 id 直取某平台歌词 */
-  matchById: (platform: Platform, id: string) => Promise<LyricMatchResponse>;
+  /** 按 id 直取某平台歌词，KG 依赖 track 的歌名和时长 */
+  matchById: (platform: Platform, id: string, track?: Track) => Promise<LyricMatchResponse>;
   /** 按 Track 元数据在某平台模糊搜索歌词 */
   matchByQuery: (platform: Platform, track: Track) => Promise<LyricMatchResponse>;
+  /** 清除验证不通过的模糊匹配映射 */
+  forgetMatch: (track: Track, platform: Platform) => Promise<void>;
   /** 抓取 AMLL TTML DB 的 TTML 歌词，仅 NCM/QM 适用 */
   fetchTTMLOverlay: (track: Track, platform: "netease" | "qqmusic") => Promise<LyricTTMLResponse>;
   /** 按 Track 元数据搜索 AMLL TTML DB，用于没有可用平台 ID 或 ID 未命中的歌曲 */
