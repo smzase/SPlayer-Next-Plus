@@ -771,6 +771,25 @@
       "enable": "Switch to Titanium background",
       "restore": "Restore previous background"
     },
+    "lyricMatch": {
+      "title": "Match Lyrics",
+      "searchPlaceholder": "Enter a song or artist name",
+      "search": "Search",
+      "searchFailed": "Search failed. Please try again later",
+      "saveFailed": "Could not save. Please try again later",
+      "noResults": "No candidates found",
+      "noLyric": "This song has no available lyrics",
+      "previewHint": "Select a candidate to preview its lyrics",
+      "current": "Current",
+      "tagBest": "Best match",
+      "tagName": "Title match",
+      "tagArtist": "Artist match",
+      "tagDuration": "Similar length",
+      "currentPick": "Manually selected: {name} ({platform})",
+      "restoreAuto": "Restore auto match",
+      "preferenceIgnored": "Lyrics manually selected",
+      "apply": "Use these lyrics"
+    },
     "lyricCredit": "Lyrics by",
     "songwriterCredit": "Songwriters:",
     "collapse": "Collapse Player",
@@ -822,6 +841,7 @@
     "size": "Size",
     "duration": "Duration",
     "noResults": "No matching songs",
+    "explicitTagLabel": "Explicit content",
     "sort": {
       "mode": "Sort Mode",
       "order": "Sort Order",
@@ -1203,6 +1223,10 @@
     "hideQualityTag": {
       "label": "Hide Quality Tag",
       "description": "Don't show quality tags in song list"
+    },
+    "hideExplicitTag": {
+      "label": "Hide Explicit Tag",
+      "description": "Don't show Explicit tags"
     },
     "showSubtitle": {
       "label": "Show Subtitle",

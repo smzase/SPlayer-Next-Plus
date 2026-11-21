@@ -23,6 +23,7 @@ vi.mock("@/services/lyric/preload", () => ({
 // Mock resolve 模块，保留真实 isBetterFormat 与其它纯函数
 const mockResolveOnlineByPreference = vi.fn();
 const mockResolveTTMLOverlay = vi.fn();
+const mockResolveUserLyric = vi.fn();
 const mockResolveLocalRepoLyric = vi.fn();
 const mockResolvePluginLyric = vi.fn();
 const mockResolveStreamingByPreference = vi.fn();
@@ -34,6 +35,7 @@ vi.mock("@/services/lyric/resolve", async (importOriginal) => {
     ...actual,
     resolveOnlineByPreference: (...args: unknown[]) => mockResolveOnlineByPreference(...args),
     resolveTTMLOverlay: (...args: unknown[]) => mockResolveTTMLOverlay(...args),
+    resolveUserLyric: (...args: unknown[]) => mockResolveUserLyric(...args),
     resolveLocalRepoLyric: (...args: unknown[]) => mockResolveLocalRepoLyric(...args),
     resolvePluginLyric: (...args: unknown[]) => mockResolvePluginLyric(...args),
     resolveStreamingByPreference: (...args: unknown[]) => mockResolveStreamingByPreference(...args),
@@ -96,6 +98,7 @@ describe("lyric loader", () => {
 
     mockResolveOnlineByPreference.mockResolvedValue(null);
     mockResolveTTMLOverlay.mockResolvedValue(null);
+    mockResolveUserLyric.mockResolvedValue(null);
     mockResolveLocalRepoLyric.mockResolvedValue(null);
     mockResolvePluginLyric.mockResolvedValue(null);
     mockResolveStreamingByPreference.mockResolvedValue(null);
@@ -320,6 +323,52 @@ describe("lyric loader", () => {
     expect(mockResolveTTMLOverlay).toHaveBeenCalled();
   });
 
+  it("预载命中手动选择的歌词时不触发 TTML 升级", async () => {
+    const media = useMediaStore();
+    const track = createTrack("song_pinned");
+    media.track = track;
+    const pinned = {
+      source: { source: "online", format: "lrc", platform: "kugou", manual: true },
+      input: { content: "[00:01.00]手动选择的歌词" },
+    };
+    preloadedResult.hit = true;
+    preloadedResult.lyric = pinned;
+    mockResolveUserLyric.mockResolvedValue(pinned);
+
+    await loadForTrack(null);
+
+    expect(mockResolveTTMLOverlay).not.toHaveBeenCalled();
+    expect(mockResolveUserLyric).not.toHaveBeenCalled();
+    expect(media.activeLyric).toMatchObject({ platform: "kugou", format: "lrc" });
+  });
+
+  it("手动候选优先于固定平台，恢复自动匹配后继续使用原固定平台", async () => {
+    const track = createTrack("manual-with-pin");
+    const preferences = useLyricPreferenceStore();
+    preferences.setPinned(track, "qqmusic");
+    const media = useMediaStore();
+    media.track = track;
+    mockResolveUserLyric.mockResolvedValueOnce({
+      source: { source: "online", format: "ttml", manual: true },
+      input: {
+        content:
+          '<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="3s">手动候选</p></div></body></tt>',
+      },
+    });
+    await loadForTrack(null);
+    expect(media.activeLyric?.manual).toBe(true);
+    expect(media.ttmlCandidate).toBeNull();
+    expect(mockResolvePlatformLyric).not.toHaveBeenCalled();
+    mockResolvePlatformLyric.mockResolvedValue({
+      source: { source: "online", platform: "qqmusic", format: "lrc" },
+      input: { content: "[00:01.00]固定平台歌词" },
+    });
+    await loadForTrack(null);
+    expect(preferences.getPinned(track)).toBe("qqmusic");
+    expect(media.activeLyric?.platform).toBe("qqmusic");
+    expect(media.activeLyric?.manual).toBeUndefined();
+  });
+
   it("在线多平台并发查询时，先到达的候选歌词立即上屏展示", async () => {
     const media = useMediaStore();
     const track = createTrack("song_1");
@@ -504,7 +553,7 @@ describe("lyric loader", () => {
     const track = createTrack("song_6");
     media.track = track;
 
-    mockResolveLocalRepoLyric.mockResolvedValue({
+    mockResolveUserLyric.mockResolvedValue({
       source: { source: "external", format: "ttml" },
       input: {
         content: `<?xml version="1.0" encoding="utf-8"?><tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="00:01.00" end="00:03.00"><span begin="00:01.00" end="00:03.00">本地TTML库歌词</span></p></div></body></tt>`,
@@ -789,5 +838,29 @@ describe("lyric loader", () => {
     });
     expect(media.activeLyric?.platform).toBe("netease");
     expect(media.parsedLyric[0].words[0].word).toContain("自身平台普通LRC歌词");
+  });
+  it("切回智能匹配：切换前的旧歌词不参与格式比较，新结果直接替换", async () => {
+    const settings = useSettingsStore();
+    const media = useMediaStore();
+    media.track = createTrack("song_back_to_auto");
+
+    mockResolveOnlineByPreference.mockResolvedValue({
+      source: { source: "online", format: "qrc", platform: "qqmusic" },
+      input: { content: "[1000,1000]QM优先QRC(1000,1000)" },
+    });
+    await loadForTrack(null);
+    settings.lyric.lyricSourcePreference = "qqmusic";
+    await vi.waitFor(() => expect(mockResolveOnlineByPreference).toHaveBeenCalledTimes(2));
+
+    mockResolveOnlineByPreference.mockResolvedValue({
+      source: { source: "online", format: "lrc", platform: "netease" },
+      input: { content: "[00:01.00]智能匹配LRC" },
+    });
+    settings.lyric.lyricSourcePreference = "auto";
+
+    await vi.waitFor(() => {
+      expect(media.activeLyric?.format).toBe("lrc");
+    });
+    expect(media.activeLyric?.platform).toBe("netease");
   });
 });

@@ -21,6 +21,7 @@ vi.mock("./index", () => ({
 }));
 vi.mock("@main/utils/cacheRefresh", () => ({ isConfiguredCacheExpired: () => false }));
 import { buildFingerprint } from "./lyricMatchCache";
+import { getManualMatch, setManualMatch } from "./lyricManualMatch";
 import { clearTrackLyricCache } from "./trackLyricCache";
 
 const track: Track = {
@@ -38,11 +39,30 @@ describe("单曲歌词缓存清理", () => {
       CREATE TABLE lyric_cache (platform TEXT, platform_id TEXT, data TEXT);
       CREATE TABLE lyric_ttml_cache (platform TEXT, id TEXT, source TEXT, content TEXT);
       CREATE TABLE lyric_match_cache (fingerprint TEXT, platform TEXT, platform_id TEXT, extra TEXT);
+      CREATE TABLE lyric_manual_match (track_key TEXT PRIMARY KEY, platform TEXT, platform_id TEXT, name TEXT, artist TEXT, duration INTEGER, picked_at INTEGER);
       INSERT INTO lyric_cache VALUES ('netease', '123', '{}'), ('netease', 'other', '{}'), ('qqmusic', '123', '{}');
       INSERT INTO lyric_ttml_cache VALUES ('netease', '123', 'first', 'old'), ('netease', '123', 'second', NULL), ('netease', 'other', 'first', 'keep');
     `);
   });
   afterEach(() => state.db?.close());
+
+  it.each(["ttml", "qqmusic"] as const)("清理手动 %s 候选的缓存，但保留用户选择", (platform) => {
+    const match = { platform, id: "picked", name: "候选", artist: "歌手" };
+    setManualMatch(track, match);
+    state
+      .db!.prepare("INSERT INTO lyric_ttml_cache VALUES (?, 'picked', 'official', 'old')")
+      .run(platform === "ttml" ? "amll" : platform);
+    if (platform === "qqmusic")
+      state.db!.exec("INSERT INTO lyric_cache VALUES ('qqmusic', 'picked', '{}')");
+    clearTrackLyricCache(track);
+    expect(state.db!.prepare("SELECT id FROM lyric_ttml_cache WHERE id = 'picked'").all()).toEqual(
+      [],
+    );
+    expect(
+      state.db!.prepare("SELECT platform_id FROM lyric_cache WHERE platform_id = 'picked'").all(),
+    ).toEqual([]);
+    expect(getManualMatch(track)).toMatchObject(match);
+  });
 
   it("删除本曲所有 TTML 源及普通缓存，保留其他歌曲和同 ID 的其他平台", () => {
     state

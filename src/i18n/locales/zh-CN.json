@@ -771,6 +771,25 @@
       "enable": "切换到钛金属流沙背景",
       "restore": "恢复之前的背景"
     },
+    "lyricMatch": {
+      "title": "匹配歌词",
+      "searchPlaceholder": "输入歌名或歌手",
+      "search": "搜索",
+      "searchFailed": "搜索失败，请稍后重试",
+      "saveFailed": "保存失败，请稍后重试",
+      "noResults": "没有找到候选",
+      "noLyric": "这首歌没有可用歌词",
+      "previewHint": "点击左侧候选预览歌词",
+      "current": "当前",
+      "tagBest": "最佳匹配",
+      "tagName": "歌名一致",
+      "tagArtist": "歌手一致",
+      "tagDuration": "时长接近",
+      "currentPick": "已手动选择：{name}（{platform}）",
+      "restoreAuto": "恢复自动匹配",
+      "preferenceIgnored": "已手动选择歌词",
+      "apply": "使用此歌词"
+    },
     "lyricCredit": "歌词制作",
     "songwriterCredit": "创作者：",
     "collapse": "收起播放器",
@@ -822,6 +841,7 @@
     "size": "大小",
     "duration": "时长",
     "noResults": "没有匹配的歌曲",
+    "explicitTagLabel": "Explicit 内容（脏标）",
     "sort": {
       "mode": "排列方式",
       "order": "排序方向",
@@ -1203,6 +1223,10 @@
     "hideQualityTag": {
       "label": "隐藏音质标签",
       "description": "歌曲列表中不显示音质标签"
+    },
+    "hideExplicitTag": {
+      "label": "隐藏脏标",
+      "description": "不显示 Explicit 脏标"
     },
     "showSubtitle": {
       "label": "显示副标题",

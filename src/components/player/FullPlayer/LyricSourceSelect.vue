@@ -63,7 +63,26 @@ const selectSource = (preference: SongLyricPreference, pin = false): void => {
 </script>
 
 <template>
-  <SPopover v-model:open="open" side="top" :side-offset="8" cover content-class="!p-1 !rounded-lg">
+  <STooltip
+    v-if="media.activeLyric?.manual"
+    :content="t('player.lyricMatch.preferenceIgnored')"
+    side="top"
+    cover
+  >
+    <span
+      class="inline-flex items-center leading-none px-1.5 py-1.2 rounded-md border border-solid border-cover/30"
+    >
+      {{ lyricLabel }}
+    </span>
+  </STooltip>
+  <SPopover
+    v-else
+    v-model:open="open"
+    side="top"
+    :side-offset="8"
+    cover
+    content-class="!p-1 !rounded-lg"
+  >
     <template #anchor>
       <PopoverAnchor :reference="anchor ?? trigger" class="hidden" />
     </template>

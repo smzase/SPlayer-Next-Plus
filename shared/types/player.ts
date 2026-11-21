@@ -173,6 +173,8 @@ export interface Track {
   quality?: AudioQuality;
   /** 付费标记 */
   fee?: TrackFee;
+  /** 是否包含露骨内容（脏标） */
+  explicit?: boolean;
   /** 云盘歌曲 */
   cloud?: boolean;
   /** 网易云云盘原始歌曲 ID */

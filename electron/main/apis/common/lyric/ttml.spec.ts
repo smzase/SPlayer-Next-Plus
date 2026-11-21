@@ -30,9 +30,20 @@ vi.mock("@main/database/lyricTtmlCache", () => ({
     state.cache.set(JSON.stringify([platform, id, source]), { content, fresh: true });
   },
 }));
-import { fetchTTML, searchTTML, waitForTrackTTML } from "./ttml";
+import { fetchTTML, fetchTTMLById, searchTTML, waitForTrackTTML } from "./ttml";
 
 describe("TTML 多源顺序回退", () => {
+  it("手动 AMLL 条目复用官方源缓存，不与相同数字的平台 ID 混用", async () => {
+    state.cache.set(JSON.stringify(["netease", "719", OFFICIAL_AMLL_API]), {
+      content: "<tt>platform</tt>",
+      fresh: true,
+    });
+    state.fetch.mockResolvedValue(Response.json({ data: { lyrics: "<tt>manual</tt>" } }));
+    expect(await fetchTTMLById("719")).toBe("<tt>manual</tt>");
+    expect(await fetchTTMLById("719")).toBe("<tt>manual</tt>");
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+    expect(state.write).toHaveBeenCalledWith("amll", "719", OFFICIAL_AMLL_API, "<tt>manual</tt>");
+  });
   it.each([
     ["netease", "ncmMusicId"],
     ["qqmusic", "qqMusicId"],

@@ -148,6 +148,11 @@ watch(contentActive, (active) => {
           class="max-w-full font-medium tracking-[0.4px] text-cover/90"
         >
           {{ displayTrack?.title }}
+          <IconSpExplicit
+            v-if="displayTrack?.explicit && !settings.preset.hideExplicitTag"
+            :aria-label="t('songList.explicitTagLabel')"
+            class="inline-block align-[-0.12em] ml-1 size-[0.85em] text-cover/70"
+          />
         </SMarquee>
         <div
           data-player-control="artists"

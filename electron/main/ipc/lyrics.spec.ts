@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   forget: vi.fn(),
   targets: vi.fn(),
   waitTTML: vi.fn(),
+  manualTTML: vi.fn(),
   search: vi.fn(),
   clear: vi.fn(),
 }));
@@ -24,9 +25,11 @@ vi.mock("@main/apis/common/lyric/netease", () => ({
   getByPlatformId: state.byId,
 }));
 vi.mock("@main/apis/common/lyric/qqmusic", () => ({}));
+vi.mock("@main/database/lyricManualMatch", () => ({}));
 vi.mock("@main/apis/common/lyric/kugou", () => ({ getByPlatformId: state.kugouById }));
 vi.mock("@main/apis/common/lyric/ttml", () => ({
   waitForTrackTTML: state.waitTTML,
+  fetchTTMLById: state.manualTTML,
   searchTTML: state.search,
 }));
 vi.mock("@main/database/trackLyricCache", () => ({
@@ -100,6 +103,26 @@ describe("单曲缓存清理 IPC", () => {
     expect(state.clear).toHaveBeenCalledWith(track);
     finish(null);
     await other;
+  });
+
+  it("清理等待手动 TTML 候选的在途请求，并复用同时打开的预览请求", async () => {
+    state.targets.mockReturnValue([{ platform: "amll", id: "719" }]);
+    let finish!: (value: string) => void;
+    state.manualTTML.mockReturnValue(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const fetch = state.handlers.get("lyrics:fetchTTMLById")!;
+    const preview = fetch(null, "719");
+    const loading = fetch(null, "719");
+    const clearing = state.handlers.get("lyrics:clearTrackCache")!(null, track);
+    await Promise.resolve();
+    expect(state.waitTTML).not.toHaveBeenCalled();
+    expect(state.manualTTML).toHaveBeenCalledTimes(1);
+    finish("<tt/>");
+    await Promise.all([preview, loading, clearing]);
+    expect(state.clear).toHaveBeenCalledWith(track);
   });
 
   it("酷狗按 ID 查询传递歌曲信息，拒绝匹配时仅删除对应平台映射", async () => {

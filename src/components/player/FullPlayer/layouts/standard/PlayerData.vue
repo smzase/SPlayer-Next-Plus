@@ -153,7 +153,10 @@ const alignItems = computed(() => {
     v-if="displayTrack"
     class="player-data w-full flex flex-col gap-[0.5em] px-2"
     style="font-size: clamp(12px, calc(14 / 1080 * 100vh), 16px)"
-    :class="[alignItems, playerLayoutTransitionActive ? 'overflow-visible' : 'overflow-hidden']"
+    :class="[
+      alignItems,
+      playerLayoutTransitionActive ? 'overflow-visible' : 'overflow-x-clip overflow-y-visible',
+    ]"
   >
     <!-- 标题 -->
     <SMarquee
@@ -163,6 +166,11 @@ const alignItems = computed(() => {
       class="max-w-full text-[2em] font-semibold leading-tight"
     >
       {{ displayTrack.title }}
+      <IconSpExplicit
+        v-if="displayTrack.explicit && !settings.preset.hideExplicitTag"
+        :aria-label="t('songList.explicitTagLabel')"
+        class="inline-block align-[-0.1em] ml-1.5 size-[0.65em] text-cover/75"
+      />
     </SMarquee>
     <!-- 副标题/注释 -->
     <div

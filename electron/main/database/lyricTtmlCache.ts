@@ -3,7 +3,7 @@
  *
  * 正负缓存按平台、歌曲 ID 和源模板隔离，均遵循数据库缓存刷新周期
  *
- * - id：NCM 用 netease 数字 id；QM 用 mid；platform 为 search 时用曲目指纹
+ * - id：NCM 用 netease 数字 id；QM 用 mid；platform 为 search 时用曲目指纹，为 amll 时用条目 id
  * - content：TTML 文本，NULL 表示负缓存（DB 没有这首）
  * - 正负缓存均按数据库缓存刷新周期重新获取
  */
@@ -21,7 +21,7 @@ export type Platform = "netease" | "qqmusic";
  * @returns 缓存内容和有效期状态，未命中时为 null
  */
 export const getCachedTTML = (
-  platform: Platform | "search",
+  platform: Platform | "search" | "amll",
   id: string,
   source: string,
 ): { content: string | null; fresh: boolean } | null => {
@@ -45,7 +45,7 @@ export const getCachedTTML = (
  * @param content - 歌词文本，null 表示该源未命中
  */
 export const setCachedTTML = (
-  platform: Platform | "search",
+  platform: Platform | "search" | "amll",
   id: string,
   source: string,
   content: string | null,

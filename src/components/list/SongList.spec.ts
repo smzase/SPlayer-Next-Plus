@@ -137,6 +137,7 @@ const mountList = async (collectionType: "album" | "playlist") => {
             "IconLucideX",
             "IconMaterialSymbolsFavoriteOutlineRounded",
             "IconMaterialSymbolsFavoriteRounded",
+            "IconSpExplicit",
           ].map((name) => [name, true]),
         ),
       },
@@ -174,7 +175,7 @@ describe("专辑分碟与 fork 歌单交互兼容", () => {
     expect(row.text().trim()[0]).toBe("2");
     expect(
       (wrapper.getComponent(SVirtualList).props() as SVirtualListProps<Track>).exactItemHeights,
-    ).toEqual([128]);
+    ).toEqual([124]);
     await row.trigger("dblclick");
     expect(mocks.playFrom).toHaveBeenCalledWith([tracks[2]], { startIndex: 0, context: undefined });
   });

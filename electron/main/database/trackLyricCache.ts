@@ -1,20 +1,27 @@
 import type { Track } from "@shared/types/player";
 import { isPlatform, type Platform } from "@shared/types/platform";
 import { buildFingerprint } from "./lyricMatchCache";
+import { getManualMatch } from "./lyricManualMatch";
 import { getDb } from "./index";
 
 export interface LyricCacheTarget {
-  platform: Platform;
+  platform: Platform | "amll";
   id: string;
 }
 
 /**
- * 收集歌曲自身及跨平台匹配的缓存键，包括 QQ 音乐 mid 和过期映射
+ * 收集歌曲自身、手动候选及跨平台匹配的缓存键，包括 QQ 音乐 mid 和过期映射
  * @param track - 待清理的歌曲
  * @returns 此歌曲关联的平台缓存键
  */
 export const getTrackLyricCacheTargets = (track: Track): LyricCacheTarget[] => {
   const targets: LyricCacheTarget[] = [];
+  const manual = getManualMatch(track);
+  if (manual)
+    targets.push({
+      platform: manual.platform === "ttml" ? "amll" : manual.platform,
+      id: manual.id,
+    });
   if (isPlatform(track.source)) {
     targets.push({ platform: track.source, id: track.id });
     if (track.extId) targets.push({ platform: track.source, id: track.extId });
