@@ -7,7 +7,7 @@ const { generateReleaseDownloads } = require("./generate-release-downloads.cjs")
 const version = "1.2.0-beta.1";
 const assets = [];
 for (const arch of ["x64", "arm64"]) {
-  for (const suffix of ["setup.exe", "portable.exe"]) {
+  for (const suffix of ["setup.exe", "portable.zip"]) {
     assets.push(`SPlayer-Next-Plus-${version}-Windows-${arch}-${suffix}`);
   }
   for (const suffix of ["dmg", "zip"]) {

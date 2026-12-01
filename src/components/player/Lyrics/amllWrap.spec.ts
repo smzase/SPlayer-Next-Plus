@@ -23,6 +23,7 @@ describe("AMLL 布局缩放期间的换行", () => {
 
   afterEach(() => {
     players.splice(0).forEach((player) => player.dispose());
+    document.body.innerHTML = "";
     if (originalAnimate) Object.defineProperty(Element.prototype, "animate", originalAnimate);
     else Reflect.deleteProperty(Element.prototype, "animate");
   });
@@ -61,6 +62,7 @@ describe("AMLL 布局缩放期间的换行", () => {
     );
     const line = player.currentLyricGroups[0].mainLine;
     line.rebuildElement();
+    document.body.append(line.getElement());
     const main = line.getElement().firstElementChild as HTMLElement;
     let width = 1400;
     Object.defineProperties(main, {

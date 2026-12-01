@@ -1,22 +1,20 @@
 <script setup lang="ts">
 import {
-  type AbstractBaseRenderer,
   type BaseRenderer,
+  type TitaniumRendererOptions,
   BackgroundRender as CoreBackgroundRender,
   MeshGradientRenderer,
   IsolationRenderer,
-  PixiRenderer,
+  TitaniumRenderer,
 } from "@applemusic-like-lyrics/core";
 import type { PlayerBgRenderer } from "@/types/settings";
 import { getFftFrame } from "@/services/playback";
 import { acquireFft, releaseFft } from "@/services/fftCapture";
 import { getBassPulse, toAmllLowFreqVolume } from "@/services/audioFeatures";
-import { TitaniumRenderer } from "./titanium";
 
 const RENDERER_MAP: Record<PlayerBgRenderer, new (canvas: HTMLCanvasElement) => BaseRenderer> = {
   mesh: MeshGradientRenderer,
   isolation: IsolationRenderer,
-  pixi: PixiRenderer,
   titanium: TitaniumRenderer,
 };
 
@@ -43,6 +41,8 @@ export interface BackgroundRenderProps {
   renderEngine?: PlayerBgRenderer;
   /** 自定义渲染器类（若指定则优先于 renderEngine） */
   renderer?: new (...args: ConstructorParameters<typeof BaseRenderer>) => BaseRenderer;
+  /** Titanium 渲染器选项，仅在 titanium 引擎下生效 */
+  titaniumOptions?: Partial<TitaniumRendererOptions>;
 }
 
 const props = withDefaults(defineProps<BackgroundRenderProps>(), {
@@ -63,7 +63,7 @@ const wrapperRef = ref<HTMLDivElement | null>(null);
 const visibility = useDocumentVisibility();
 
 // 外部渲染器实例引用
-const bgRenderRef = shallowRef<AbstractBaseRenderer>();
+const bgRenderRef = shallowRef<CoreBackgroundRender<BaseRenderer>>();
 let albumRequestId = 0;
 let readyFrame = 0;
 let readyPending = false;
@@ -71,7 +71,17 @@ let readyRemaining = 0;
 let previousReadyTime: number | undefined;
 
 /**
- * 等待可见帧完成初始化，Pixi 需先完成内部的纹理显现动画
+ * 将 Titanium 专属选项同步到底层渲染器
+ */
+const applyRendererOptions = () => {
+  const inner = bgRenderRef.value?.getRenderer();
+  if (inner instanceof TitaniumRenderer && props.titaniumOptions) {
+    inner.setOptions(props.titaniumOptions);
+  }
+};
+
+/**
+ * 等待可见帧完成初始化后再通知父组件显露新图层
  * @param time - 当前动画帧的时间戳
  */
 const waitUntilReady = (time: number): void => {
@@ -99,10 +109,9 @@ const loadAlbum = async (): Promise<void> => {
   try {
     await renderer.setAlbum(props.album ?? "", false);
     if (requestId !== albumRequestId || bgRenderRef.value !== renderer) return;
-    // Pixi 加载纹理会重启 ticker，隐藏状态下需要再次暂停
     syncRendererMotion();
     readyPending = true;
-    readyRemaining = props.renderEngine === "pixi" ? 1100 : 2000 / props.fps;
+    readyRemaining = 2000 / props.fps;
     if (props.visible && visibility.value === "visible")
       readyFrame = requestAnimationFrame(waitUntilReady);
   } catch (error) {
@@ -122,6 +131,7 @@ const updateRendererState = () => {
   renderer.setFPS(props.fps);
   renderer.setRenderScale(props.renderScale);
   renderer.setHasLyric(props.hasLyric);
+  applyRendererOptions();
   syncRendererMotion();
   void loadAlbum();
 };
@@ -342,6 +352,11 @@ watch(
   (val) => {
     bgRenderRef.value?.setHasLyric(val);
   },
+);
+
+watch(
+  () => props.titaniumOptions,
+  () => applyRendererOptions(),
 );
 
 defineExpose({

@@ -24,7 +24,7 @@ const generateReleaseDownloads = (assets, version, repository, tag, releaseNotes
       "Windows",
       [
         ["-setup.exe", "安装版"],
-        ["-portable.exe", "便携版"],
+        ["-portable.zip", "便携版"],
       ],
     ],
     [

@@ -3,6 +3,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { useMediaStore } from "@/stores/media";
 import { useStatusStore } from "@/stores/status";
 import DEFAULT_COVER from "@/assets/images/song.jpg";
+import type { TitaniumRendererOptions } from "@applemusic-like-lyrics/core";
 import type { PlayerBgRenderer, PlayerBgType } from "@/types/settings";
 import FluidTransition from "./FluidTransition.vue";
 
@@ -33,6 +34,16 @@ const reducedMotion = usePreferredReducedMotion();
 const canAnimate = computed(
   () => props.visible && status.isPlayerExpanded && documentVisibility.value === "visible",
 );
+/** Titanium 渲染器选项，由设置面板驱动 */
+const titaniumOptions = computed<Partial<TitaniumRendererOptions>>(() => ({
+  paletteAlgorithm: settings.player.playerBgTitaniumPaletteAlgorithm,
+  grain: settings.player.playerBgTitaniumGrain,
+  sparkle: settings.player.playerBgTitaniumSparkle,
+  sheen: settings.player.playerBgTitaniumSheen,
+  metalness: settings.player.playerBgTitaniumMetalness,
+  crestShiftMs: settings.player.playerBgTitaniumCrestShiftMs,
+  dithering: settings.player.playerBgTitaniumDithering,
+}));
 const layers = shallowRef<BackgroundLayer[]>([]);
 const layerElements = ref<HTMLElement[]>([]);
 const fluidTransition = shallowRef<{ from: HTMLElement; to: HTMLElement }>();
@@ -250,6 +261,7 @@ onBeforeUnmount(() => {
       :has-lyric="media.parsedLyric.length > 0"
       :enable-beat="settings.player.playerBgBeat"
       :render-engine="layer.renderer"
+      :titanium-options="titaniumOptions"
       @ready="revealLayer(layer.id)"
       @error="onRendererError(layer.id)"
     />

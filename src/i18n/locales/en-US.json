@@ -612,10 +612,15 @@
   },
   "recognition": {
     "title": "Identify Music",
+    "entry": "Recognize",
     "description": "Identify music from your computer or microphone",
     "sourceLabel": "Audio source",
     "start": "Start identifying",
+    "retry": "Try Again",
     "cancel": "Cancel",
+    "play": "Play",
+    "unavailable": "Music recognition is not supported on this device",
+    "searching": "Search this song",
     "empty": "No music was identified. Try again",
     "phase": {
       "idle": "Ready to identify",
@@ -637,10 +642,11 @@
     },
     "error": {
       "unsupported": "System-audio identification is not supported on this platform",
-      "no-device": "No microphone device was found",
-      "permission-denied": "Microphone permission was denied",
+      "no-device": "No audio input device found",
+      "permission-denied": "Allow SPlayer to record {source} in system settings",
       "capture-failed": "Audio capture failed. Please try again",
       "silent-input": "No usable audio was detected",
+      "silent-system-mac": "No system audio detected. Play audio in another app and allow SPlayer to record system audio in System Settings under Privacy & Security",
       "network": "The identification service could not be reached",
       "afp-unavailable": "The identification service is temporarily unavailable",
       "unknown": "Identification failed. Please try again later"
@@ -1780,6 +1786,12 @@
       "label": "Double Line",
       "description": "Show current and next line together"
     },
+    "desktopLyricOrientation": {
+      "label": "Orientation",
+      "description": "Switch desktop lyric between horizontal and vertical layout",
+      "horizontal": "Horizontal",
+      "vertical": "Vertical"
+    },
     "desktopLyricAlign": {
       "label": "Alignment",
       "description": "Horizontal alignment of lyric text",
@@ -2001,7 +2013,6 @@
       "description": "Select the rendering engine for fluid animation background",
       "mesh": "Mesh Gradient Renderer",
       "isolation": "Isolation Renderer",
-      "pixi": "PixiJS Renderer",
       "titanium": "Titanium Renderer"
     },
     "playerBgFlowSpeed": {
@@ -2023,6 +2034,32 @@
     "playerBgBeat": {
       "label": "Beat Pulse",
       "description": "Make the fluid background pulse with the low-frequency beat of the music"
+    },
+    "playerBgTitaniumPaletteAlgorithm": {
+      "label": "Palette Algorithm",
+      "auto": "Auto (K-Means / Octree)",
+      "kmeans": "K-Means",
+      "octtree": "Octree"
+    },
+    "playerBgTitaniumGrain": {
+      "label": "Grain Strength"
+    },
+    "playerBgTitaniumSparkle": {
+      "label": "Sparkle Strength"
+    },
+    "playerBgTitaniumSheen": {
+      "label": "Metallic Sheen"
+    },
+    "playerBgTitaniumMetalness": {
+      "label": "Metalness"
+    },
+    "playerBgTitaniumCrestShiftMs": {
+      "label": "Crest Shift Duration",
+      "description": "Duration of the crest shift when the cover changes (ms)"
+    },
+    "playerBgTitaniumDithering": {
+      "label": "Dithering",
+      "description": "Add very faint noise to remove banding caused by grain"
     },
     "playerLayout": {
       "label": "Player Layout",
@@ -2694,7 +2731,7 @@
     },
     "downloadEmbedMeta": {
       "label": "Embed Metadata",
-      "description": "Write title, artist, and album into file tags"
+      "description": "Write title, artist, album, track/disc number, year, genre, etc. into file tags"
     },
     "downloadEmbedLyric": {
       "label": "Embed Lyrics",
@@ -2961,7 +2998,9 @@
     "FILE_NOT_SELECTED": "No file selected",
     "NETWORK_ERROR": "Failed to reach audio source, check network or try another",
     "NETWORK_TIMEOUT": "Audio source timed out, check network or try another",
+    "PLAYBACK_FAILED": "Playback couldn't continue",
     "URL_RESOLVE_FAILED": "Failed to get playback URL",
+    "MEDIA_URL_EXPIRED": "Playback URL expired",
     "NO_PLUGIN_AVAILABLE": "No music source plugin available",
     "NETEASE_LOGIN_EXPIRED": "Login expired; switched to guest mode",
     "NETEASE_VIP_REQUIRED": "This track requires a membership or separate purchase",

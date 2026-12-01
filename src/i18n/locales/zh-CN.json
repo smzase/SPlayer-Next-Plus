@@ -612,10 +612,15 @@
   },
   "recognition": {
     "title": "听歌识曲",
+    "entry": "听歌识曲",
     "description": "识别电脑或麦克风中的音乐",
     "sourceLabel": "音频来源",
     "start": "开始识别",
+    "retry": "再试一次",
     "cancel": "取消识别",
+    "play": "播放",
+    "unavailable": "当前设备不支持听歌识曲",
+    "searching": "搜索此歌曲",
     "empty": "未识别出音乐，请重试",
     "phase": {
       "idle": "准备识别",
@@ -637,10 +642,11 @@
     },
     "error": {
       "unsupported": "当前平台不支持系统声音识别",
-      "no-device": "未找到可用的麦克风设备",
-      "permission-denied": "麦克风权限被拒绝",
+      "no-device": "未找到可用的音频设备",
+      "permission-denied": "请在系统设置中允许 SPlayer 录制{source}",
       "capture-failed": "音频采集失败，请重试",
       "silent-input": "没有检测到有效声音",
+      "silent-system-mac": "未采集到系统声音。请确认其他应用正在播放，并在系统设置的「隐私与安全性」中允许 SPlayer 录制系统音频",
       "network": "识曲服务请求失败，请检查网络",
       "afp-unavailable": "识曲服务暂不可用，请稍后重试",
       "unknown": "识曲失败，请稍后重试"
@@ -1780,6 +1786,12 @@
       "label": "双行显示",
       "description": "同时显示当前行与下一行"
     },
+    "desktopLyricOrientation": {
+      "label": "排列方向",
+      "description": "切换桌面歌词横排或竖排显示",
+      "horizontal": "横排",
+      "vertical": "竖排"
+    },
     "desktopLyricAlign": {
       "label": "对齐方式",
       "description": "歌词文本的水平对齐",
@@ -2000,9 +2012,8 @@
       "label": "渲染引擎",
       "description": "选择流体背景渲染引擎",
       "mesh": "网格渐变渲染器",
-      "isolation": "isolation 渲染器",
-      "pixi": "PixiJS 渲染器",
-      "titanium": "钛金属流沙渲染器"
+      "isolation": "Isolation 渲染器",
+      "titanium": "Titanium 流沙渲染器"
     },
     "playerBgFlowSpeed": {
       "label": "流动速度",
@@ -2023,6 +2034,32 @@
     "playerBgBeat": {
       "label": "背景跳动",
       "description": "使流体背景随音乐低频节拍产生脉动效果"
+    },
+    "playerBgTitaniumPaletteAlgorithm": {
+      "label": "取色算法",
+      "auto": "自动择优（K-Means / 八叉树）",
+      "kmeans": "K-Means",
+      "octtree": "八叉树"
+    },
+    "playerBgTitaniumGrain": {
+      "label": "颗粒强度"
+    },
+    "playerBgTitaniumSparkle": {
+      "label": "闪粉强度"
+    },
+    "playerBgTitaniumSheen": {
+      "label": "金属高光"
+    },
+    "playerBgTitaniumMetalness": {
+      "label": "金属化"
+    },
+    "playerBgTitaniumCrestShiftMs": {
+      "label": "锋线迁移时长",
+      "description": "换封面时锋线迁移的时长（毫秒）"
+    },
+    "playerBgTitaniumDithering": {
+      "label": "抖动",
+      "description": "叠加极弱噪声消除颗粒产生的色带"
     },
     "playerLayout": {
       "label": "播放器布局",
@@ -2694,7 +2731,7 @@
     },
     "downloadEmbedMeta": {
       "label": "内嵌元信息",
-      "description": "将标题、艺术家、专辑写入文件标签"
+      "description": "将标题、艺术家、专辑、音轨号、碟号、年份、流派等写入文件标签"
     },
     "downloadEmbedLyric": {
       "label": "内嵌歌词",
@@ -2961,7 +2998,9 @@
     "FILE_NOT_SELECTED": "未选择文件",
     "NETWORK_ERROR": "音源连接失败，请检查网络或更换音源",
     "NETWORK_TIMEOUT": "音源响应超时，请检查网络或更换音源",
+    "PLAYBACK_FAILED": "暂时无法继续播放",
     "URL_RESOLVE_FAILED": "无法获取播放地址",
+    "MEDIA_URL_EXPIRED": "播放地址已过期",
     "NO_PLUGIN_AVAILABLE": "未找到可用的音源插件",
     "NETEASE_LOGIN_EXPIRED": "登录已失效，已切换为游客模式",
     "NETEASE_VIP_REQUIRED": "该歌曲需要会员或单独购买",

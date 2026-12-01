@@ -66,7 +66,7 @@ const subscribe = <T>(channel: string, callback: (data: T) => void): (() => void
  * @returns nsis | portable | appx | dmg | appimage
  */
 const getInstallType = (): "nsis" | "portable" | "appx" | "dmg" | "appimage" => {
-  if (process.env.PORTABLE_EXECUTABLE_DIR) return "portable";
+  if (process.env.SPLAYER_PORTABLE === "1") return "portable";
   if (process.execPath.includes("WindowsApps")) return "appx";
   if (process.platform === "darwin") return "dmg";
   if (process.platform === "linux") return "appimage";
@@ -251,6 +251,13 @@ const api = {
      */
     respondQueue: (requestId: string, snapshot: PlaybackQueueSnapshot) =>
       ipcRenderer.send(`player:queue-response:${requestId}`, snapshot),
+    /**
+     * 回传外部定位请求的结果
+     * @param requestId - 定位请求标识
+     * @param success - 是否已定位到目标位置
+     */
+    respondSeek: (requestId: string, success: boolean) =>
+      ipcRenderer.send(`player:seek-response:${requestId}`, success),
     // 订阅主进程推送的播放事件
     onEvent: (callback: (event: unknown) => void) => subscribe("player:event", callback),
   },
@@ -449,6 +456,9 @@ const api = {
       subscribe("desktopLyric:configChange", callback),
     // 将窗口高度锁定到指定像素
     setHeight: (height: number) => ipcRenderer.invoke("desktopLyric:setHeight", height),
+    // 根据排列方向更新窗口锁定边尺寸
+    setLayout: (orientation: "horizontal" | "vertical", fixedSize: number) =>
+      ipcRenderer.invoke("desktopLyric:setLayout", orientation, fixedSize),
     // 上报解锁按钮在窗口内容区内的命中区域
     setUnlockButtonBounds: (bounds: DesktopLyricUnlockButtonBounds) =>
       ipcRenderer.send("desktopLyric:setUnlockButtonBounds", bounds),

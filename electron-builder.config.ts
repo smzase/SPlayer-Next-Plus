@@ -47,6 +47,7 @@ const config: Configuration = {
   directories: { buildResources: "public" },
   fileAssociations,
   afterPack: "./scripts/after-pack.ts",
+  afterAllArtifactBuild: "./scripts/after-all-artifact-build.ts",
   compression: "maximum",
   generateUpdatesFilesForAllChannels: true,
   files: [
@@ -120,9 +121,9 @@ const config: Configuration = {
   win: {
     executableName: "SPlayer-Next-Plus",
     icon: "public/icons/logo.ico",
-    artifactName: "${productName}-${version}-Windows-${arch}.${ext}",
+    artifactName: "${productName}-${version}-Windows-${arch}-portable.${ext}",
     forceCodeSigning: false,
-    target: ["nsis", "portable"],
+    target: ["nsis", "zip"],
     protocols: [{ name: "Orpheus Protocol", schemes: ["orpheus"] }],
   },
   nsis: {
@@ -144,9 +145,6 @@ const config: Configuration = {
     allowToChangeInstallationDirectory: true,
     license: "build/license.txt",
   },
-  portable: {
-    artifactName: "${productName}-${version}-Windows-${arch}-portable.${ext}",
-  },
   mac: {
     executableName: "SPlayer-Next-Plus",
     icon: "public/icons/icon.icns",
@@ -157,9 +155,11 @@ const config: Configuration = {
     darkModeSupport: true,
     category: "public.app-category.music",
     entitlementsInherit: "public/entitlements.mac.plist",
+    extraResources: [{ from: "resources/mac", to: ".", filter: ["*.lproj/InfoPlist.strings"] }],
     extendInfo: {
       NSCameraUsageDescription: "Application requests access to the device's camera.",
-      NSMicrophoneUsageDescription: "Application requests access to the device's microphone.",
+      NSMicrophoneUsageDescription: "Use the microphone to identify music playing nearby.",
+      NSAudioCaptureUsageDescription: "Capture system audio to identify music playing on this Mac.",
       NSDocumentsFolderUsageDescription:
         "Application requests access to the user's Documents folder.",
       NSDownloadsFolderUsageDescription:

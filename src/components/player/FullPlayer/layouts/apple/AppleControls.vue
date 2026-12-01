@@ -151,7 +151,7 @@ watch(contentActive, (active) => {
           <IconSpExplicit
             v-if="displayTrack?.explicit && !settings.preset.hideExplicitTag"
             :aria-label="t('songList.explicitTagLabel')"
-            class="inline-block align-[-0.12em] ml-1 size-[0.85em] text-cover/70"
+            class="shrink-0 ml-1 size-[0.85em] translate-y-[0.05em] text-cover/70"
           />
         </SMarquee>
         <div

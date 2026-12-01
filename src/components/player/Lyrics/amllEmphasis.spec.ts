@@ -91,10 +91,11 @@ describe("AMLL 词内长音衔接", () => {
     expect(140630 + wu.timing.delay!).toBeCloseTo(142038.8);
     expect(140630 + wu.timing.delay!).toBeLessThan(143760);
     expect(wu.timing.delay!).toBeLessThan(bao.timing.delay! + Number(bao.timing.duration));
-    const normalFloat = animations.find(
-      ({ target, timing }) => timing.id === "float-word" && target.textContent === "物",
+    const wuFloat = animations.find(
+      ({ target, timing }) => timing.id === "emphasize-word-float" && target.textContent === "物",
     )!;
-    expect(normalFloat.timing.delay).toBe(3130);
+    expect(wuFloat).toBeDefined();
+    expect(wuFloat.timing.delay).toBeCloseTo(wu.timing.delay!);
   });
 
   it("空格隔开的长音仍各自强调", () => {

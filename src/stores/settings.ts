@@ -149,6 +149,13 @@ export const useSettingsStore = defineStore(
       playerBgRenderScale: 0.5,
       playerBgFreezeOnPause: false,
       playerBgBeat: false,
+      playerBgTitaniumPaletteAlgorithm: "auto",
+      playerBgTitaniumGrain: 0.7,
+      playerBgTitaniumSparkle: 0.75,
+      playerBgTitaniumSheen: 0.5,
+      playerBgTitaniumMetalness: 0.35,
+      playerBgTitaniumCrestShiftMs: 2000,
+      playerBgTitaniumDithering: true,
       layout: "classic",
       coverLyricRatio: 0.45,
       autoCenterCover: true,
@@ -524,6 +531,15 @@ export const useSettingsStore = defineStore(
         appearance.sidebarNavGroups = reconcileNavGroups(appearance.sidebarNavGroups ?? []);
         appearance.sidebarHiddenKeys = reconcileHiddenKeys(appearance.sidebarHiddenKeys ?? []);
         appearance.sidebarPlaylistOrder = reconcilePlaylistOrder(appearance.sidebarPlaylistOrder);
+        if (!["mesh", "isolation", "titanium"].includes(player.playerBgRenderer)) {
+          player.playerBgRenderer = "mesh";
+        }
+        if (!["mesh", "isolation", "titanium"].includes(player.playerBgBeforeTitanium?.renderer)) {
+          player.playerBgBeforeTitanium = {
+            type: player.playerBgBeforeTitanium?.type ?? "blur",
+            renderer: "mesh",
+          };
+        }
       },
     },
   },

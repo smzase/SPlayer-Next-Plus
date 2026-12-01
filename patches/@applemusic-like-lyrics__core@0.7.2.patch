@@ -1,8 +1,8 @@
 diff --git a/dist/amll-core.cjs b/dist/amll-core.cjs
-index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3f41d35be 100644
+index bd8e38c6cfa8cef4f6fc947f14153501f4c21781..cf7a82454b8037ddcf1edf34c1f054823737320c 100644
 --- a/dist/amll-core.cjs
 +++ b/dist/amll-core.cjs
-@@ -4868,6 +4868,8 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5321,6 +5321,8 @@ var LyricPlayerBase = class extends EventTarget {
  	};
  	/** @internal */
  	resizeObserver = new ResizeObserver(((entries) => {
@@ -11,7 +11,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  		let shouldRelayout = false;
  		let shouldRebuildPlayerStyle = false;
  		let shouldUpdateFallback = false;
-@@ -5302,10 +5304,12 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5755,10 +5757,12 @@ var LyricPlayerBase = class extends EventTarget {
  	* 计算完成后，在每一帧调用 `update()` / `commitChanges()` 即可让歌词平滑移动至目标位置
  	*
  	* @internal 仅供内部和绑定包使用
@@ -25,7 +25,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  		const snapshot = this.timelineController.getSnapshot();
  		const interlude = snapshot.activeInterlude;
  		let canDisplayInterlude = false;
-@@ -5338,7 +5342,7 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5791,7 +5795,7 @@ var LyricPlayerBase = class extends EventTarget {
  		if (result.hasInterlude && canDisplayInterlude && interlude) {
  			const nextLineIndex = interlude.anchorLineIndex + 1;
  			const targetX = this.currentLyricGroups[nextLineIndex]?.mainLine.getLine().isDuet ?? false ? this.size[0] - this.layoutState.interludeDotsSize[0] : 0;
@@ -34,16 +34,16 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  		}
  		const visual = this.visualFrame;
  		visual.latestIndex = snapshot.latestHighlightedIndex ?? snapshot.scrollToIndex;
-@@ -5353,7 +5357,7 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5814,7 +5818,7 @@ var LyricPlayerBase = class extends EventTarget {
  			const curPos = instruction.y;
  			const isInViewport = instruction.isInViewport;
  			const isActive = this.resolveIsActive(i, snapshot);
--			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot));
-+			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot), preserveMotion);
+-			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot), i >= brightnessWindowFrom && i <= brightnessWindowTo);
++			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot), i >= brightnessWindowFrom && i <= brightnessWindowTo, preserveMotion);
  			if (curPos + instruction.height >= 0) {
  				delay = Duration.add(delay, baseDelay);
  				if (i >= snapshot.scrollToIndex) baseDelay = Duration.mulF64(baseDelay, 1 / 1.05);
-@@ -5361,7 +5365,7 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5822,7 +5826,7 @@ var LyricPlayerBase = class extends EventTarget {
  		}
  		const isBottomFocused = focalTarget.type === "bottom";
  		this.bottomLine.setFocused(isBottomFocused);
@@ -52,7 +52,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  	}
  	/**
  	* 推导某一行是否处于激活状态
-@@ -5560,22 +5564,28 @@ var Spring = class {
+@@ -6021,22 +6025,28 @@ var Spring = class {
  	currentPosition = 0;
  	targetPosition = 0;
  	currentTime = 0;
@@ -82,7 +82,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  		this.currentSolver = solveSpring(this.currentPosition, curV, this.targetPosition, 0, this.params);
  		this.getV = getVelocity(this.currentSolver);
  		this.getV2 = getVelocity(this.getV);
-@@ -5583,17 +5593,35 @@ var Spring = class {
+@@ -6044,17 +6054,35 @@ var Spring = class {
  	arrived() {
  		return Math.abs(this.targetPosition - this.currentPosition) < .01 && Math.abs(this.getV(this.currentTime)) < .01 && Math.abs(this.getV2(this.currentTime)) < .01 && this.queueParams === void 0 && this.queuePosition === void 0;
  	}
@@ -120,7 +120,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  		if (this.queueParams) {
  			this.queueParams.time -= dt;
  			if (this.queueParams.time <= 0) this.updateParams({ ...this.queueParams });
-@@ -5721,9 +5749,22 @@ var BottomLineEl = class {
+@@ -6184,9 +6212,22 @@ var BottomLineEl = class {
  			else delete this.element.dataset.focused;
  		}
  	}
@@ -145,7 +145,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  			this.blur = Math.min(32, blur);
  			if (immediate) this.element.classList.add(lyric_player_module_default.tmpDisableTransition);
  			this.lineTransforms.posY.setPosition(top);
-@@ -5926,14 +5967,17 @@ var InterludeDotsBase = class {
+@@ -6389,14 +6430,17 @@ var InterludeDotsBase = class {
  	}
  	/**
  	* 设置间奏点的变换位置并立即刷新一次
@@ -168,11 +168,11 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  		else {
  			this.shouldSnapPosY = false;
  			this.posY.setPosition(top);
-@@ -6224,7 +6268,18 @@ var LyricLineGroupBase = class {
+@@ -6701,7 +6745,19 @@ var LyricLineGroupBase = class {
  		this.mainLine.onLineSizeChange(size);
  		this.bgLine?.onLineSizeChange(size);
  	}
--	setTransform(top, immediate, delay, isActive, opacity, blur) {
+-	setTransform(top, immediate, delay, isActive, opacity, blur, inBrightnessWindow) {
 +	/**
 +	* 更新歌词行的排版与视觉状态
 +	* @param top - 目标纵坐标
@@ -181,14 +181,15 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
 +	* @param isActive - 是否为当前歌词
 +	* @param opacity - 目标透明度
 +	* @param blur - 模糊半径
++	* @param inBrightnessWindow - 是否位于亮度层活跃窗口内
 +	* @param preserveMotion - 是否仅平移现有滚动轨迹
 +	*/
-+	setTransform(top, immediate, delay, isActive, opacity, blur, preserveMotion = false) {
++	setTransform(top, immediate, delay, isActive, opacity, blur, inBrightnessWindow, preserveMotion = false) {
 +		const offset = top - this.top;
  		this.top = top;
  		this.delay = delay;
  		this.isActive = isActive;
-@@ -6235,7 +6290,8 @@ var LyricLineGroupBase = class {
+@@ -6713,7 +6769,8 @@ var LyricLineGroupBase = class {
  		const hiddenSlideY = (this.lyricPlayer.getAlwaysPostpositionBackground() ? false : this.isBgFirst) ? 80 : -80;
  		const isPlaying = this.lyricPlayer.getIsPlaying();
  		const targetBgSlideY = isActive || !isPlaying ? 0 : hiddenSlideY;
@@ -198,23 +199,10 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  			this.posY.setPosition(top);
  			this.bgSlideY.setPosition(targetBgSlideY);
  		} else {
-@@ -6619,6 +6675,12 @@ var LineBalancer = class {
- 	reset() {
- 		this.lastBalancedContainerWidth = -1;
- 	}
-+	/**
-+	* 在未缩放的排版坐标内计算并应用换行
-+	* @param containerWidth - 容器可用宽度
-+	* @param adapter - 歌词节点测量与更新适配器
-+	* @param wordSegmenter - 词语边界分割器
-+	*/
- 	executeLineBalance(containerWidth, adapter, wordSegmenter) {
- 		const existingBrs = this.mainElement.querySelectorAll("br");
- 		if (containerWidth === this.lastBalancedContainerWidth && existingBrs.length > 0) return;
-@@ -6637,12 +6699,15 @@ var LineBalancer = class {
- 		}
- 		let lockAcquired = false;
- 		try {
+@@ -7134,12 +7191,15 @@ var LineBalancer = class {
+ 					ancestor.style.transform = "none";
+ 				}
+ 			}
 -			const { childInfos, fullText } = adapter.buildChildInfos();
 +			// 祖先布局动画只改变视觉尺寸，换行仍按未缩放的排版宽度计算
 +			const visualScale = this.mainElement.getBoundingClientRect().width / this.mainElement.offsetWidth;
@@ -229,19 +217,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  				if (layoutWidth > 0 && visualWidth > 0) {
  					const scale = visualWidth / layoutWidth;
  					for (const info of childInfos) info.width *= scale;
-@@ -6670,6 +6735,11 @@ var LineBalancer = class {
- 			if (lockAcquired) this.isBalancing = false;
- 		}
- 	}
-+	/**
-+	* 根据逐字节点的原始尺寸平衡换行
-+	* @param containerWidth - 容器可用宽度
-+	* @param wordSegmenter - 词语边界分割器
-+	*/
- 	balanceDynamicLineBreaks(containerWidth, wordSegmenter) {
- 		const infoToNode = [];
- 		this.executeLineBalance(containerWidth, {
-@@ -6678,7 +6748,7 @@ var LineBalancer = class {
+@@ -7175,7 +7235,7 @@ var LineBalancer = class {
  					br.remove();
  				});
  			},
@@ -250,7 +226,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  				infoToNode.length = 0;
  				const childNodes = Array.from(this.mainElement.childNodes);
  				const childInfos = [];
-@@ -6688,7 +6758,7 @@ var LineBalancer = class {
+@@ -7185,7 +7245,7 @@ var LineBalancer = class {
  					if (text.length === 0) continue;
  					range.selectNodeContents(node);
  					childInfos.push({
@@ -259,7 +235,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  						text,
  						isSpace: text.trim().length === 0
  					});
-@@ -6700,7 +6770,7 @@ var LineBalancer = class {
+@@ -7197,7 +7257,7 @@ var LineBalancer = class {
  					const marginLeft = Number.parseFloat(elStyle.marginLeft) || 0;
  					const marginRight = Number.parseFloat(elStyle.marginRight) || 0;
  					childInfos.push({
@@ -268,7 +244,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  						text: el.textContent ?? "",
  						isSpace: false
  					});
-@@ -6770,33 +6840,12 @@ var LineBalancer = class {
+@@ -7267,33 +7327,12 @@ var LineBalancer = class {
  const SPLIT_WHITESPACE_RE = /(\s+)/;
  const WHITESPACE_RE = /\s/g;
  /**
@@ -306,7 +282,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  	for (const w of words) {
  		const content = w.word.trim();
  		const isSpace = content.length === 0;
-@@ -6804,7 +6853,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7301,7 +7340,7 @@ function chunkAndSplitLyricWords(words) {
  		const obscene = w.obscene ?? false;
  		const hasRuby = (w.ruby?.length ?? 0) > 0;
  		if (isSpace) {
@@ -315,7 +291,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  				...w,
  				obscene
  			});
-@@ -6815,19 +6864,19 @@ function chunkAndSplitLyricWords(words) {
+@@ -7312,19 +7351,19 @@ function chunkAndSplitLyricWords(words) {
  			const trailingSpaceMatch = w.word.match(/\s+$/);
  			const leadingSpace = leadingSpaceMatch ? leadingSpaceMatch[0] : "";
  			const trailingSpace = trailingSpaceMatch ? trailingSpaceMatch[0] : "";
@@ -338,7 +314,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  				word: trailingSpace,
  				romanWord: "",
  				startTime: w.endTime,
-@@ -6848,7 +6897,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7345,7 +7384,7 @@ function chunkAndSplitLyricWords(words) {
  		for (const part of parts) {
  			if (!part.trim()) {
  				const startTime = w.startTime + currentOffset * timePerUnit;
@@ -347,7 +323,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  					word: part,
  					romanWord: "",
  					startTime,
-@@ -6867,7 +6916,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7364,7 +7403,7 @@ function chunkAndSplitLyricWords(words) {
  				const chars = part.split("");
  				for (const char of chars) {
  					const startTime = w.startTime + currentOffset * timePerUnit;
@@ -356,7 +332,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  						word: char,
  						romanWord: "",
  						startTime,
-@@ -6880,7 +6929,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7377,7 +7416,7 @@ function chunkAndSplitLyricWords(words) {
  				const partRealLen = part.length;
  				const startTime = w.startTime + currentOffset * timePerUnit;
  				const duration = partRealLen * timePerUnit;
@@ -365,7 +341,7 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  					word: part,
  					romanWord: partRomanWord,
  					startTime,
-@@ -6891,7 +6940,28 @@ function chunkAndSplitLyricWords(words) {
+@@ -7388,7 +7427,28 @@ function chunkAndSplitLyricWords(words) {
  			}
  		}
  	}
@@ -395,66 +371,50 @@ index fbd090aa45196ed1ba08ac4be703e227fae547f2..289b82661d49a6784919e01f759e73b3
  	return result;
  }
  //#endregion
-@@ -7363,6 +7433,7 @@ var LyricLineEl = class extends LyricLineBase {
- 	built = false;
- 	renderMode = LyricLineRenderMode.SOLID;
- 	maskAnimator;
-+	maskWordFadeWidth = -1;
- 	lastScaleNum = -1;
- 	lineHasRubyWords;
- 	lineHasRomanWords;
-@@ -7606,29 +7677,36 @@ var LyricLineEl = class extends LyricLineBase {
- 		}
- 		main.appendChild(wrapperWordEl);
+@@ -8483,13 +8543,13 @@ var LyricLineEl = class extends LyricLineBase {
+ 	* @param containerWidth 换行平衡所使用的容器可用宽度
+ 	* @param maxEndTime 遮罩动画时间轴的结束时间
+ 	*/
+-	computeMaskSignature(containerWidth, maxEndTime) {
+-		let signature = `${this.splittedWords.length}|${this.lyricLine.startTime}|${maxEndTime}|${containerWidth}|${this.lyricPlayer.getWordFadeWidth()}|${this.lyricPlayer.supportMaskImage ? 1 : 0}|${this.lyricPlayer._getIsNonDynamic() ? 1 : 0}`;
++	computeMaskSignature(maxEndTime) {
++		let signature = `${this.splittedWords.length}|${this.lyricLine.startTime}|${maxEndTime}|${this.lyricPlayer.getWordFadeWidth()}|${this.lyricPlayer.supportMaskImage ? 1 : 0}|${this.lyricPlayer._getIsNonDynamic() ? 1 : 0}`;
+ 		for (const word of this.splittedWords) signature += `|${word.width},${word.height},${word.padding}`;
+ 		return signature;
  	}
-+	/**
-+	* 容器变化时更新换行，并复用字形尺寸未变的逐字遮罩
-+	* @param _size - 当前歌词行的布局尺寸
-+	*/
- 	onLineSizeChange(_size) {
- 		this.updateMaskImageSync();
- 	}
-+	/** 测量字形后按需重建遮罩，容器宽度变化不重置正在播放的动画 */
+ 	/**
+-	* 同步遮罩状态，使其与当前歌词内容、尺寸及时间轴保持一致
++	* 测量字形后按需重建遮罩，容器宽度变化仅更新换行并复用字形未变的逐字遮罩
+ 	* @returns 本次调用是否实际触发了遮罩重建
+ 	*/
  	updateMaskImageSync() {
-+		const wordFadeWidth = this.lyricPlayer.getWordFadeWidth();
-+		let maskChanged = !this.maskAnimator || this.maskWordFadeWidth !== wordFadeWidth;
- 		for (const word of this.splittedWords) {
- 			const el = word.mainElement;
--			if (el) {
--				word.padding = Number.parseFloat(getComputedStyle(el).paddingLeft);
--				word.width = el.clientWidth - word.padding * 2;
--				word.height = el.clientHeight - word.padding * 2;
--			} else {
--				word.width = 0;
--				word.height = 0;
--				word.padding = 0;
--			}
-+			const padding = el ? Number.parseFloat(getComputedStyle(el).paddingLeft) : 0;
-+			const width = el ? el.clientWidth - padding * 2 : 0;
-+			const height = el ? el.clientHeight - padding * 2 : 0;
-+			if (word.width !== width || word.height !== height || word.padding !== padding) maskChanged = true;
-+			word.width = width;
-+			word.height = height;
-+			word.padding = padding;
- 		}
- 		if (this.balancer && LyricLineBase.wordSegmenter) this.balancer.balanceLineBreaks(this.lyricPlayer._getIsNonDynamic(), this.splittedWords.length > 0, LyricLineBase.wordSegmenter);
-+		if (!maskChanged) return;
-+		this.maskWordFadeWidth = wordFadeWidth;
+@@ -8500,12 +8560,17 @@ var LyricLineEl = class extends LyricLineBase {
+ 		const mainStyle = getComputedStyle(this.element.children[0]);
+ 		this.measureWords();
+ 		this.brightness.captureGeometry(mainStyle);
+-		const maxEndTime = Math.max(0, ...this.splittedWords.map((w) => w.endTime), this.lyricLine.endTime);
+ 		const containerWidth = this.balancer?.getContainerWidth(mainStyle) ?? 0;
+-		const signature = this.computeMaskSignature(containerWidth, maxEndTime);
+-		if (this.maskAnimator && signature === this.maskSignature) return false;
+-		this.maskSignature = signature;
++		const containerChanged = containerWidth !== this.lastMaskContainerWidth;
+ 		if (this.balancer && LyricLineBase.wordSegmenter) this.balancer.balanceLineBreaks(this.lyricPlayer._getIsNonDynamic(), this.splittedWords.length > 0, LyricLineBase.wordSegmenter, mainStyle);
++		this.lastMaskContainerWidth = containerWidth;
++		const maxEndTime = Math.max(0, ...this.splittedWords.map((w) => w.endTime), this.lyricLine.endTime);
++		const signature = this.computeMaskSignature(maxEndTime);
++		if (this.maskAnimator && signature === this.maskSignature) {
++			if (containerChanged) this.brightness.sync(true);
++			return false;
++		}
++		this.maskSignature = signature;
  		this.maskAnimator?.dispose();
- 		const maxEndTime = Math.max(0, ...this.splittedWords.map((w) => w.endTime), this.lyricLine.endTime);
  		this.maskAnimator = createLineMaskAnimator(this.splittedWords, {
  			lineStartTime: this.lyricLine.startTime,
- 			lineEndTime: maxEndTime,
--			wordFadeWidth: this.lyricPlayer.getWordFadeWidth(),
-+			wordFadeWidth,
- 			supportMaskImage: this.lyricPlayer.supportMaskImage
- 		});
- 		this.maskAnimator.apply();
 diff --git a/dist/amll-core.d.cts b/dist/amll-core.d.cts
-index 9139f86d814e64e9189173f347be722cce5c48f6..022a0e56f3a6977af79584f197febff0c7dbe5c0 100644
+index 9e70fa6c8ad593c64768a5fa9d7dc8e939cf52e3..c0b6dd94e94541ca57bd35612672d3a0a5f02d47 100644
 --- a/dist/amll-core.d.cts
 +++ b/dist/amll-core.d.cts
-@@ -735,6 +735,7 @@ declare class Spring {
+@@ -848,6 +848,7 @@ declare class Spring {
    private currentPosition;
    private targetPosition;
    private currentTime;
@@ -462,7 +422,7 @@ index 9139f86d814e64e9189173f347be722cce5c48f6..022a0e56f3a6977af79584f197febff0
    private params;
    private currentSolver;
    private getV;
-@@ -744,6 +745,8 @@ declare class Spring {
+@@ -857,6 +858,8 @@ declare class Spring {
    constructor(currentPosition?: number);
    private resetSolver;
    arrived(): boolean;
@@ -471,7 +431,7 @@ index 9139f86d814e64e9189173f347be722cce5c48f6..022a0e56f3a6977af79584f197febff0
    setPosition(targetPosition: number): void;
    update(delta?: Duration): void;
    updateParams(params: Partial<SpringParams>, delay?: Duration): void;
-@@ -791,7 +794,7 @@ interface BottomLine extends HasElement, Disposable {
+@@ -904,7 +907,7 @@ interface BottomLine extends HasElement, Disposable {
     * @param immediate 为 true 时绕过弹簧立刻跳转至目标位置
     * @param delay 弹簧过渡的延迟
     */
@@ -480,16 +440,16 @@ index 9139f86d814e64e9189173f347be722cce5c48f6..022a0e56f3a6977af79584f197febff0
    /**
     * 逐帧推进弹簧动画并应用样式
     * @param delta 距离上一次调用的时长
-@@ -957,7 +960,7 @@ declare abstract class LyricLineGroupBase<T extends LyricLineBase = LyricLineBas
+@@ -1076,7 +1079,7 @@ declare abstract class LyricLineGroupBase<T extends LyricLineBase = LyricLineBas
    onLineSizeChange(size: [number, number]): void;
    onBgSizeChange?(size: [number, number]): void;
    abstract getElement(): Element;
--  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number): void;
-+  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number, preserveMotion?: boolean): void;
+-  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number, inBrightnessWindow: boolean): void;
++  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number, inBrightnessWindow: boolean, preserveMotion?: boolean): void;
    private setLineTransformations;
    protected abstract renderStyles(): void;
    /**
-@@ -1055,7 +1058,7 @@ declare abstract class InterludeDotsBase implements Disposable {
+@@ -1174,7 +1177,7 @@ declare abstract class InterludeDotsBase implements Disposable {
     * @param top 纵向位置
     * @param immediate 是否绕过弹簧直接跳转到目标位置，用于触摸拖动等需要跟手的场景
     */
@@ -499,10 +459,10 @@ index 9139f86d814e64e9189173f347be722cce5c48f6..022a0e56f3a6977af79584f197febff0
    resume(): void;
    /**
 diff --git a/dist/amll-core.d.mts b/dist/amll-core.d.mts
-index ae6a1fe5bef2a9c19e79f880cf264cfbb52d36ee..1289b8f0212ff526d20689a469efb6e996f247dc 100644
+index 61e67b08154f2f2eb4322ffdfeee491542e4c0b3..86171a980d8dea41186937b312f6c107f9e1924f 100644
 --- a/dist/amll-core.d.mts
 +++ b/dist/amll-core.d.mts
-@@ -734,6 +734,7 @@ declare class Spring {
+@@ -847,6 +847,7 @@ declare class Spring {
    private currentPosition;
    private targetPosition;
    private currentTime;
@@ -510,7 +470,7 @@ index ae6a1fe5bef2a9c19e79f880cf264cfbb52d36ee..1289b8f0212ff526d20689a469efb6e9
    private params;
    private currentSolver;
    private getV;
-@@ -743,6 +744,8 @@ declare class Spring {
+@@ -856,6 +857,8 @@ declare class Spring {
    constructor(currentPosition?: number);
    private resetSolver;
    arrived(): boolean;
@@ -519,7 +479,7 @@ index ae6a1fe5bef2a9c19e79f880cf264cfbb52d36ee..1289b8f0212ff526d20689a469efb6e9
    setPosition(targetPosition: number): void;
    update(delta?: Duration): void;
    updateParams(params: Partial<SpringParams>, delay?: Duration): void;
-@@ -790,7 +793,7 @@ interface BottomLine extends HasElement, Disposable {
+@@ -903,7 +906,7 @@ interface BottomLine extends HasElement, Disposable {
     * @param immediate 为 true 时绕过弹簧立刻跳转至目标位置
     * @param delay 弹簧过渡的延迟
     */
@@ -528,16 +488,16 @@ index ae6a1fe5bef2a9c19e79f880cf264cfbb52d36ee..1289b8f0212ff526d20689a469efb6e9
    /**
     * 逐帧推进弹簧动画并应用样式
     * @param delta 距离上一次调用的时长
-@@ -956,7 +959,7 @@ declare abstract class LyricLineGroupBase<T extends LyricLineBase = LyricLineBas
+@@ -1075,7 +1078,7 @@ declare abstract class LyricLineGroupBase<T extends LyricLineBase = LyricLineBas
    onLineSizeChange(size: [number, number]): void;
    onBgSizeChange?(size: [number, number]): void;
    abstract getElement(): Element;
--  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number): void;
-+  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number, preserveMotion?: boolean): void;
+-  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number, inBrightnessWindow: boolean): void;
++  setTransform(top: number, immediate: boolean, delay: Duration, isActive: boolean, opacity: number, blur: number, inBrightnessWindow: boolean, preserveMotion?: boolean): void;
    private setLineTransformations;
    protected abstract renderStyles(): void;
    /**
-@@ -1054,7 +1057,7 @@ declare abstract class InterludeDotsBase implements Disposable {
+@@ -1173,7 +1176,7 @@ declare abstract class InterludeDotsBase implements Disposable {
     * @param top 纵向位置
     * @param immediate 是否绕过弹簧直接跳转到目标位置，用于触摸拖动等需要跟手的场景
     */
@@ -547,10 +507,10 @@ index ae6a1fe5bef2a9c19e79f880cf264cfbb52d36ee..1289b8f0212ff526d20689a469efb6e9
    resume(): void;
    /**
 diff --git a/dist/amll-core.mjs b/dist/amll-core.mjs
-index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6cecba2d571 100644
+index 952d88ab34be027661fdb7515aab91476c382617..06815ac128b82065255db9d14f663645b56cb237 100644
 --- a/dist/amll-core.mjs
 +++ b/dist/amll-core.mjs
-@@ -4835,6 +4835,8 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5288,6 +5288,8 @@ var LyricPlayerBase = class extends EventTarget {
  	};
  	/** @internal */
  	resizeObserver = new ResizeObserver(((entries) => {
@@ -559,7 +519,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  		let shouldRelayout = false;
  		let shouldRebuildPlayerStyle = false;
  		let shouldUpdateFallback = false;
-@@ -5269,10 +5271,12 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5722,10 +5724,12 @@ var LyricPlayerBase = class extends EventTarget {
  	* 计算完成后，在每一帧调用 `update()` / `commitChanges()` 即可让歌词平滑移动至目标位置
  	*
  	* @internal 仅供内部和绑定包使用
@@ -573,7 +533,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  		const snapshot = this.timelineController.getSnapshot();
  		const interlude = snapshot.activeInterlude;
  		let canDisplayInterlude = false;
-@@ -5305,7 +5309,7 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5758,7 +5762,7 @@ var LyricPlayerBase = class extends EventTarget {
  		if (result.hasInterlude && canDisplayInterlude && interlude) {
  			const nextLineIndex = interlude.anchorLineIndex + 1;
  			const targetX = this.currentLyricGroups[nextLineIndex]?.mainLine.getLine().isDuet ?? false ? this.size[0] - this.layoutState.interludeDotsSize[0] : 0;
@@ -582,16 +542,16 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  		}
  		const visual = this.visualFrame;
  		visual.latestIndex = snapshot.latestHighlightedIndex ?? snapshot.scrollToIndex;
-@@ -5320,7 +5324,7 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5781,7 +5785,7 @@ var LyricPlayerBase = class extends EventTarget {
  			const curPos = instruction.y;
  			const isInViewport = instruction.isInViewport;
  			const isActive = this.resolveIsActive(i, snapshot);
--			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot));
-+			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot), preserveMotion);
+-			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot), i >= brightnessWindowFrom && i <= brightnessWindowTo);
++			group.setTransform(curPos, strategy.snapPosY, delay, isActive, this.resolveOpacity(i, isInViewport, snapshot), this.resolveBlurLevel(i, isActive, isInViewport, snapshot), i >= brightnessWindowFrom && i <= brightnessWindowTo, preserveMotion);
  			if (curPos + instruction.height >= 0) {
  				delay = Duration.add(delay, baseDelay);
  				if (i >= snapshot.scrollToIndex) baseDelay = Duration.mulF64(baseDelay, 1 / 1.05);
-@@ -5328,7 +5332,7 @@ var LyricPlayerBase = class extends EventTarget {
+@@ -5789,7 +5793,7 @@ var LyricPlayerBase = class extends EventTarget {
  		}
  		const isBottomFocused = focalTarget.type === "bottom";
  		this.bottomLine.setFocused(isBottomFocused);
@@ -600,7 +560,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  	}
  	/**
  	* 推导某一行是否处于激活状态
-@@ -5527,22 +5531,28 @@ var Spring = class {
+@@ -5988,22 +5992,28 @@ var Spring = class {
  	currentPosition = 0;
  	targetPosition = 0;
  	currentTime = 0;
@@ -630,7 +590,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  		this.currentSolver = solveSpring(this.currentPosition, curV, this.targetPosition, 0, this.params);
  		this.getV = getVelocity(this.currentSolver);
  		this.getV2 = getVelocity(this.getV);
-@@ -5550,17 +5560,35 @@ var Spring = class {
+@@ -6011,17 +6021,35 @@ var Spring = class {
  	arrived() {
  		return Math.abs(this.targetPosition - this.currentPosition) < .01 && Math.abs(this.getV(this.currentTime)) < .01 && Math.abs(this.getV2(this.currentTime)) < .01 && this.queueParams === void 0 && this.queuePosition === void 0;
  	}
@@ -668,7 +628,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  		if (this.queueParams) {
  			this.queueParams.time -= dt;
  			if (this.queueParams.time <= 0) this.updateParams({ ...this.queueParams });
-@@ -5688,9 +5716,22 @@ var BottomLineEl = class {
+@@ -6151,9 +6179,22 @@ var BottomLineEl = class {
  			else delete this.element.dataset.focused;
  		}
  	}
@@ -693,7 +653,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  			this.blur = Math.min(32, blur);
  			if (immediate) this.element.classList.add(lyric_player_module_default.tmpDisableTransition);
  			this.lineTransforms.posY.setPosition(top);
-@@ -5893,14 +5934,17 @@ var InterludeDotsBase = class {
+@@ -6356,14 +6397,17 @@ var InterludeDotsBase = class {
  	}
  	/**
  	* 设置间奏点的变换位置并立即刷新一次
@@ -716,11 +676,11 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  		else {
  			this.shouldSnapPosY = false;
  			this.posY.setPosition(top);
-@@ -6191,7 +6235,18 @@ var LyricLineGroupBase = class {
+@@ -6668,7 +6712,19 @@ var LyricLineGroupBase = class {
  		this.mainLine.onLineSizeChange(size);
  		this.bgLine?.onLineSizeChange(size);
  	}
--	setTransform(top, immediate, delay, isActive, opacity, blur) {
+-	setTransform(top, immediate, delay, isActive, opacity, blur, inBrightnessWindow) {
 +	/**
 +	* 更新歌词行的排版与视觉状态
 +	* @param top - 目标纵坐标
@@ -729,14 +689,15 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
 +	* @param isActive - 是否为当前歌词
 +	* @param opacity - 目标透明度
 +	* @param blur - 模糊半径
++	* @param inBrightnessWindow - 是否位于亮度层活跃窗口内
 +	* @param preserveMotion - 是否仅平移现有滚动轨迹
 +	*/
-+	setTransform(top, immediate, delay, isActive, opacity, blur, preserveMotion = false) {
++	setTransform(top, immediate, delay, isActive, opacity, blur, inBrightnessWindow, preserveMotion = false) {
 +		const offset = top - this.top;
  		this.top = top;
  		this.delay = delay;
  		this.isActive = isActive;
-@@ -6202,7 +6257,8 @@ var LyricLineGroupBase = class {
+@@ -6680,7 +6736,8 @@ var LyricLineGroupBase = class {
  		const hiddenSlideY = (this.lyricPlayer.getAlwaysPostpositionBackground() ? false : this.isBgFirst) ? 80 : -80;
  		const isPlaying = this.lyricPlayer.getIsPlaying();
  		const targetBgSlideY = isActive || !isPlaying ? 0 : hiddenSlideY;
@@ -746,23 +707,10 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  			this.posY.setPosition(top);
  			this.bgSlideY.setPosition(targetBgSlideY);
  		} else {
-@@ -6586,6 +6642,12 @@ var LineBalancer = class {
- 	reset() {
- 		this.lastBalancedContainerWidth = -1;
- 	}
-+	/**
-+	* 在未缩放的排版坐标内计算并应用换行
-+	* @param containerWidth - 容器可用宽度
-+	* @param adapter - 歌词节点测量与更新适配器
-+	* @param wordSegmenter - 词语边界分割器
-+	*/
- 	executeLineBalance(containerWidth, adapter, wordSegmenter) {
- 		const existingBrs = this.mainElement.querySelectorAll("br");
- 		if (containerWidth === this.lastBalancedContainerWidth && existingBrs.length > 0) return;
-@@ -6604,12 +6666,15 @@ var LineBalancer = class {
- 		}
- 		let lockAcquired = false;
- 		try {
+@@ -7101,12 +7158,15 @@ var LineBalancer = class {
+ 					ancestor.style.transform = "none";
+ 				}
+ 			}
 -			const { childInfos, fullText } = adapter.buildChildInfos();
 +			// 祖先布局动画只改变视觉尺寸，换行仍按未缩放的排版宽度计算
 +			const visualScale = this.mainElement.getBoundingClientRect().width / this.mainElement.offsetWidth;
@@ -777,19 +725,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  				if (layoutWidth > 0 && visualWidth > 0) {
  					const scale = visualWidth / layoutWidth;
  					for (const info of childInfos) info.width *= scale;
-@@ -6637,6 +6702,11 @@ var LineBalancer = class {
- 			if (lockAcquired) this.isBalancing = false;
- 		}
- 	}
-+	/**
-+	* 根据逐字节点的原始尺寸平衡换行
-+	* @param containerWidth - 容器可用宽度
-+	* @param wordSegmenter - 词语边界分割器
-+	*/
- 	balanceDynamicLineBreaks(containerWidth, wordSegmenter) {
- 		const infoToNode = [];
- 		this.executeLineBalance(containerWidth, {
-@@ -6645,7 +6715,7 @@ var LineBalancer = class {
+@@ -7142,7 +7202,7 @@ var LineBalancer = class {
  					br.remove();
  				});
  			},
@@ -798,7 +734,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  				infoToNode.length = 0;
  				const childNodes = Array.from(this.mainElement.childNodes);
  				const childInfos = [];
-@@ -6655,7 +6725,7 @@ var LineBalancer = class {
+@@ -7152,7 +7212,7 @@ var LineBalancer = class {
  					if (text.length === 0) continue;
  					range.selectNodeContents(node);
  					childInfos.push({
@@ -807,7 +743,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  						text,
  						isSpace: text.trim().length === 0
  					});
-@@ -6667,7 +6737,7 @@ var LineBalancer = class {
+@@ -7164,7 +7224,7 @@ var LineBalancer = class {
  					const marginLeft = Number.parseFloat(elStyle.marginLeft) || 0;
  					const marginRight = Number.parseFloat(elStyle.marginRight) || 0;
  					childInfos.push({
@@ -816,7 +752,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  						text: el.textContent ?? "",
  						isSpace: false
  					});
-@@ -6737,33 +6807,12 @@ var LineBalancer = class {
+@@ -7234,33 +7294,12 @@ var LineBalancer = class {
  const SPLIT_WHITESPACE_RE = /(\s+)/;
  const WHITESPACE_RE = /\s/g;
  /**
@@ -854,7 +790,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  	for (const w of words) {
  		const content = w.word.trim();
  		const isSpace = content.length === 0;
-@@ -6771,7 +6820,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7268,7 +7307,7 @@ function chunkAndSplitLyricWords(words) {
  		const obscene = w.obscene ?? false;
  		const hasRuby = (w.ruby?.length ?? 0) > 0;
  		if (isSpace) {
@@ -863,7 +799,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  				...w,
  				obscene
  			});
-@@ -6782,19 +6831,19 @@ function chunkAndSplitLyricWords(words) {
+@@ -7279,19 +7318,19 @@ function chunkAndSplitLyricWords(words) {
  			const trailingSpaceMatch = w.word.match(/\s+$/);
  			const leadingSpace = leadingSpaceMatch ? leadingSpaceMatch[0] : "";
  			const trailingSpace = trailingSpaceMatch ? trailingSpaceMatch[0] : "";
@@ -886,7 +822,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  				word: trailingSpace,
  				romanWord: "",
  				startTime: w.endTime,
-@@ -6815,7 +6864,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7312,7 +7351,7 @@ function chunkAndSplitLyricWords(words) {
  		for (const part of parts) {
  			if (!part.trim()) {
  				const startTime = w.startTime + currentOffset * timePerUnit;
@@ -895,7 +831,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  					word: part,
  					romanWord: "",
  					startTime,
-@@ -6834,7 +6883,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7331,7 +7370,7 @@ function chunkAndSplitLyricWords(words) {
  				const chars = part.split("");
  				for (const char of chars) {
  					const startTime = w.startTime + currentOffset * timePerUnit;
@@ -904,7 +840,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  						word: char,
  						romanWord: "",
  						startTime,
-@@ -6847,7 +6896,7 @@ function chunkAndSplitLyricWords(words) {
+@@ -7344,7 +7383,7 @@ function chunkAndSplitLyricWords(words) {
  				const partRealLen = part.length;
  				const startTime = w.startTime + currentOffset * timePerUnit;
  				const duration = partRealLen * timePerUnit;
@@ -913,7 +849,7 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  					word: part,
  					romanWord: partRomanWord,
  					startTime,
-@@ -6858,7 +6907,28 @@ function chunkAndSplitLyricWords(words) {
+@@ -7355,7 +7394,28 @@ function chunkAndSplitLyricWords(words) {
  			}
  		}
  	}
@@ -943,58 +879,42 @@ index b38e570ef34f599d6bbd2e3bdd5191bcc51d5f34..77a071dcea13dab5d1099f3e777aa6ce
  	return result;
  }
  //#endregion
-@@ -7330,6 +7400,7 @@ var LyricLineEl = class extends LyricLineBase {
- 	built = false;
- 	renderMode = LyricLineRenderMode.SOLID;
- 	maskAnimator;
-+	maskWordFadeWidth = -1;
- 	lastScaleNum = -1;
- 	lineHasRubyWords;
- 	lineHasRomanWords;
-@@ -7573,29 +7644,36 @@ var LyricLineEl = class extends LyricLineBase {
- 		}
- 		main.appendChild(wrapperWordEl);
+@@ -8450,13 +8510,13 @@ var LyricLineEl = class extends LyricLineBase {
+ 	* @param containerWidth 换行平衡所使用的容器可用宽度
+ 	* @param maxEndTime 遮罩动画时间轴的结束时间
+ 	*/
+-	computeMaskSignature(containerWidth, maxEndTime) {
+-		let signature = `${this.splittedWords.length}|${this.lyricLine.startTime}|${maxEndTime}|${containerWidth}|${this.lyricPlayer.getWordFadeWidth()}|${this.lyricPlayer.supportMaskImage ? 1 : 0}|${this.lyricPlayer._getIsNonDynamic() ? 1 : 0}`;
++	computeMaskSignature(maxEndTime) {
++		let signature = `${this.splittedWords.length}|${this.lyricLine.startTime}|${maxEndTime}|${this.lyricPlayer.getWordFadeWidth()}|${this.lyricPlayer.supportMaskImage ? 1 : 0}|${this.lyricPlayer._getIsNonDynamic() ? 1 : 0}`;
+ 		for (const word of this.splittedWords) signature += `|${word.width},${word.height},${word.padding}`;
+ 		return signature;
  	}
-+	/**
-+	* 容器变化时更新换行，并复用字形尺寸未变的逐字遮罩
-+	* @param _size - 当前歌词行的布局尺寸
-+	*/
- 	onLineSizeChange(_size) {
- 		this.updateMaskImageSync();
- 	}
-+	/** 测量字形后按需重建遮罩，容器宽度变化不重置正在播放的动画 */
+ 	/**
+-	* 同步遮罩状态，使其与当前歌词内容、尺寸及时间轴保持一致
++	* 测量字形后按需重建遮罩，容器宽度变化仅更新换行并复用字形未变的逐字遮罩
+ 	* @returns 本次调用是否实际触发了遮罩重建
+ 	*/
  	updateMaskImageSync() {
-+		const wordFadeWidth = this.lyricPlayer.getWordFadeWidth();
-+		let maskChanged = !this.maskAnimator || this.maskWordFadeWidth !== wordFadeWidth;
- 		for (const word of this.splittedWords) {
- 			const el = word.mainElement;
--			if (el) {
--				word.padding = Number.parseFloat(getComputedStyle(el).paddingLeft);
--				word.width = el.clientWidth - word.padding * 2;
--				word.height = el.clientHeight - word.padding * 2;
--			} else {
--				word.width = 0;
--				word.height = 0;
--				word.padding = 0;
--			}
-+			const padding = el ? Number.parseFloat(getComputedStyle(el).paddingLeft) : 0;
-+			const width = el ? el.clientWidth - padding * 2 : 0;
-+			const height = el ? el.clientHeight - padding * 2 : 0;
-+			if (word.width !== width || word.height !== height || word.padding !== padding) maskChanged = true;
-+			word.width = width;
-+			word.height = height;
-+			word.padding = padding;
- 		}
- 		if (this.balancer && LyricLineBase.wordSegmenter) this.balancer.balanceLineBreaks(this.lyricPlayer._getIsNonDynamic(), this.splittedWords.length > 0, LyricLineBase.wordSegmenter);
-+		if (!maskChanged) return;
-+		this.maskWordFadeWidth = wordFadeWidth;
+@@ -8467,12 +8527,17 @@ var LyricLineEl = class extends LyricLineBase {
+ 		const mainStyle = getComputedStyle(this.element.children[0]);
+ 		this.measureWords();
+ 		this.brightness.captureGeometry(mainStyle);
+-		const maxEndTime = Math.max(0, ...this.splittedWords.map((w) => w.endTime), this.lyricLine.endTime);
+ 		const containerWidth = this.balancer?.getContainerWidth(mainStyle) ?? 0;
+-		const signature = this.computeMaskSignature(containerWidth, maxEndTime);
+-		if (this.maskAnimator && signature === this.maskSignature) return false;
+-		this.maskSignature = signature;
++		const containerChanged = containerWidth !== this.lastMaskContainerWidth;
+ 		if (this.balancer && LyricLineBase.wordSegmenter) this.balancer.balanceLineBreaks(this.lyricPlayer._getIsNonDynamic(), this.splittedWords.length > 0, LyricLineBase.wordSegmenter, mainStyle);
++		this.lastMaskContainerWidth = containerWidth;
++		const maxEndTime = Math.max(0, ...this.splittedWords.map((w) => w.endTime), this.lyricLine.endTime);
++		const signature = this.computeMaskSignature(maxEndTime);
++		if (this.maskAnimator && signature === this.maskSignature) {
++			if (containerChanged) this.brightness.sync(true);
++			return false;
++		}
++		this.maskSignature = signature;
  		this.maskAnimator?.dispose();
- 		const maxEndTime = Math.max(0, ...this.splittedWords.map((w) => w.endTime), this.lyricLine.endTime);
  		this.maskAnimator = createLineMaskAnimator(this.splittedWords, {
  			lineStartTime: this.lyricLine.startTime,
- 			lineEndTime: maxEndTime,
--			wordFadeWidth: this.lyricPlayer.getWordFadeWidth(),
-+			wordFadeWidth,
- 			supportMaskImage: this.lyricPlayer.supportMaskImage
- 		});
- 		this.maskAnimator.apply();
