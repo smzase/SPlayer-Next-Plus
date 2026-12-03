@@ -89,7 +89,9 @@ const toggleLyric = (): void => {
         <IconSpAmLyricsActive v-if="lyricVisible" class="size-9" />
         <IconSpAmLyrics v-else class="size-9" />
       </SButton>
+      <!-- FM 模式下无播放列表，隐藏此按钮 -->
       <SButton
+        v-if="!status.fmMode"
         data-player-control="queue"
         type="cover"
         variant="text"

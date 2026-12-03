@@ -301,6 +301,27 @@ describe("lyric loader", () => {
     expect(media.ttmlCandidate).toBeNull();
   });
 
+  it("发现 TTML 时优先按 TTML 查询本地歌词库，忽略非 TTML 结果并回退在线 TTML", async () => {
+    const media = useMediaStore();
+    const track = createTrack("local_lrc_fallback_ttml");
+    media.track = track;
+    mockResolveLocalRepoLyric.mockResolvedValue({
+      source: { source: "external", format: "lrc" },
+      input: { content: "[00:01.00]本地普通歌词" },
+    });
+    const onlineTtml = {
+      source: { source: "online", format: "ttml", platform: "netease" },
+      input: {
+        content:
+          '<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="3s">在线TTML</p></div></body></tt>',
+      },
+    };
+    mockResolveTTMLOverlay.mockResolvedValue(onlineTtml);
+    expect(await discoverCurrentTTML()).toEqual(onlineTtml);
+    expect(mockResolveLocalRepoLyric).toHaveBeenCalledWith(track, ["ttml"]);
+    expect(media.ttmlCandidate).toEqual(onlineTtml);
+  });
+
   it("TTML 源顺序变更后清除旧候选并重新加载固定歌词", async () => {
     const media = useMediaStore();
     const track = createTrack("ttml_sources_changed");
@@ -548,7 +569,7 @@ describe("lyric loader", () => {
     expect(lastCall?.[0].lyric[0].words[0].word).toContain("现有有效歌词");
   });
 
-  it("本地 TTML 歌词库具有最高优先级，命中时直接展示并跳过在线查询", async () => {
+  it("本地歌词库具有最高优先级，命中时直接展示并跳过在线查询", async () => {
     const media = useMediaStore();
     const track = createTrack("song_6");
     media.track = track;

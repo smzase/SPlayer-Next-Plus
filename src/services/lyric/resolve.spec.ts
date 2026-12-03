@@ -20,7 +20,7 @@ vi.mock("./request", () => ({
 
 const mockGetManualMatch = vi.fn();
 const mockMatchById = vi.fn();
-const mockMatchLocalTTML = vi.fn();
+const mockMatchLocalLyric = vi.fn();
 const mockFetchTTMLById = vi.fn();
 const mockSearchCandidates = vi.fn();
 const mockRememberMatch = vi.fn();
@@ -31,7 +31,7 @@ const mockWindowApi = {
     forgetMatch: (...args: unknown[]) => mockForgetMatch(...args),
     getManualMatch: (...args: unknown[]) => mockGetManualMatch(...args),
     matchById: (...args: unknown[]) => mockMatchById(...args),
-    matchLocalTTML: (...args: unknown[]) => mockMatchLocalTTML(...args),
+    matchLocalLyric: (...args: unknown[]) => mockMatchLocalLyric(...args),
     rememberMatch: (...args: unknown[]) => mockRememberMatch(...args),
     searchCandidates: (...args: unknown[]) => mockSearchCandidates(...args),
   },
@@ -91,9 +91,9 @@ describe("resolveUserLyric 手动选择优先", () => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
     const settings = useSettingsStore();
-    settings.system.localLyric.enableLocalTTMLOverride = true;
-    settings.system.localLyric.repoDir = "D:/lyrics";
-    mockMatchLocalTTML.mockResolvedValue({ ok: true, data: "<tt></tt>" });
+    settings.system.localLyric.enableLocalLyricOverride = true;
+    settings.system.localLyric.repoDirs = ["D:/lyrics"];
+    mockMatchLocalLyric.mockResolvedValue({ ok: true, data: "<tt></tt>" });
   });
 
   it("命中手动选择时优先于本地歌词库，并用候选的歌名和时长取词", async () => {
@@ -120,7 +120,7 @@ describe("resolveUserLyric 手动选择优先", () => {
       expect.objectContaining({ title: "候选歌名", duration: 200_000 }),
       false,
     );
-    expect(mockMatchLocalTTML).not.toHaveBeenCalled();
+    expect(mockMatchLocalLyric).not.toHaveBeenCalled();
   });
 
   it("手动选择 TTML 时按 AMLL id 取词", async () => {
@@ -142,10 +142,13 @@ describe("resolveUserLyric 手动选择优先", () => {
     expect(mockMatchById).not.toHaveBeenCalled();
   });
 
-  it("没有手动选择时回退本地歌词库", async () => {
+  it("没有手动选择时按当前格式偏好匹配本地歌词库", async () => {
     mockGetManualMatch.mockResolvedValue(null);
-
-    const result = await resolveUserLyric(createTrack("song"));
+    const settings = useSettingsStore();
+    settings.lyric.lyricFormatOrder = ["lrc", "ttml"];
+    const track = createTrack("song");
+    const result = await resolveUserLyric(track);
+    expect(mockMatchLocalLyric).toHaveBeenCalledWith(track, ["lrc", "ttml"]);
 
     expect(result?.source).toEqual({ source: "external", format: "ttml" });
     expect(mockMatchById).not.toHaveBeenCalled();
@@ -165,13 +168,13 @@ describe("resolveUserLyric 手动选择优先", () => {
     expect(result?.source).toEqual({ source: "external", format: "ttml" });
   });
 
-  it("手动候选失效时让固定平台接手，不用本地 TTML 抢占", async () => {
+  it("手动候选失效时让固定平台接手，不用本地歌词库抢占", async () => {
     const track = createTrack("pinned-fallback");
     useLyricPreferenceStore().setPinned(track, "qqmusic");
     mockGetManualMatch.mockResolvedValue({ platform: "ttml", id: "719" });
     mockFetchTTMLById.mockResolvedValue({ ok: false, error: "offline" });
     expect(await resolveUserLyric(track)).toBeNull();
-    expect(mockMatchLocalTTML).not.toHaveBeenCalled();
+    expect(mockMatchLocalLyric).not.toHaveBeenCalled();
   });
 });
 

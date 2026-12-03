@@ -374,8 +374,8 @@ export const installNextTrackPreloadWatchers = (): void => {
       settings.lyric.preferPluginLyric,
       settings.system.lyric.enableOnlineTTMLLyric,
       JSON.stringify(settings.system.lyric.amllDbServer),
-      settings.system.localLyric.enableLocalTTMLOverride,
-      settings.system.localLyric.repoDir,
+      settings.system.localLyric.enableLocalLyricOverride,
+      settings.system.localLyric.repoDirs.join(","),
       plugins.list
         .map((plugin) =>
           JSON.stringify([

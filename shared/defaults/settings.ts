@@ -109,8 +109,8 @@ export const defaultSystemConfig: SystemConfig = {
     amllDbServer: [...DEFAULT_AMLL_DB_SERVERS],
   },
   localLyric: {
-    enableLocalTTMLOverride: false,
-    repoDir: "",
+    enableLocalLyricOverride: false,
+    repoDirs: [],
   },
   cache: {
     dir: null,
