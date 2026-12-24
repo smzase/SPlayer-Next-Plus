@@ -44,7 +44,7 @@ jobs:
             runner: macos-latest
             target: macos-arm64
           - name: Linux x64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             target: linux-x64
     steps:
       - name: Check out git repository
@@ -65,6 +65,8 @@ jobs:
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
         with:
+          # 避免 Linux x64 复用其他 Ubuntu 版本编译的原生依赖
+          key: ${{ matrix.target == 'linux-x64' && matrix.runner || '' }}
           workspaces: ". -> target"
 
       # Linux: 安装系统构建/打包依赖
@@ -126,4 +128,5 @@ jobs:
             dist/*.deb
             dist/*.rpm
             dist/*.pacman
-          if-no-files-found: ignore
+          compression-level: 0
+          if-no-files-found: error

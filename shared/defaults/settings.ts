@@ -42,6 +42,9 @@ export const defaultSystemConfig: SystemConfig = {
   },
   library: {
     scanDirs: [],
+    hiddenFolders: [],
+    minDurationMs: 30_000,
+    artistSeparators: ["/", "&", ";", ",", "×", "|", "、", "，", "feat.", "ft."],
   },
   desktopLyric: {
     orientation: "horizontal",
@@ -170,7 +173,7 @@ export const defaultSystemConfig: SystemConfig = {
     onboardingCompleted: false,
     agreedAgreementVersion: 1,
     neteaseRealIp: false,
-    kugouLoginVersion: "standard",
+    kugouLoginVersion: "concept",
     networkProxy: {
       protocol: "off",
       host: "127.0.0.1",
@@ -178,6 +181,8 @@ export const defaultSystemConfig: SystemConfig = {
     },
     neteaseScrobbleEnabled: false,
     neteaseScrobbleMode: "ncbl",
+    vocalSeparationEnabled: false,
+    keepVocalBalanceOnTrackChange: true,
     registerOrpheusProtocol: false,
   },
   windowStates: {
@@ -206,5 +211,9 @@ export const defaultSystemConfig: SystemConfig = {
     },
   },
   plugins: defaultPluginsConfig,
-  hotkeys: defaultHotkeyConfig,
+  // 仅保存用户覆盖项
+  hotkeys: {
+    globalEnabled: defaultHotkeyConfig.globalEnabled,
+    bindings: {},
+  },
 };

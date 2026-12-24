@@ -278,7 +278,7 @@ export type PlayerEvent =
   | { type: "volume"; data: { volume: number } }
   | { type: "position"; data: { position: number; duration: number } }
   | { type: "transitionReady"; data: { id: string; position: number; endPosition?: number } }
-  | { type: "transition"; data: { active: boolean; mode: "crossfade" | "automix" } }
+  | { type: "transition"; data: { active: boolean; mode: "crossfade" | "automix" | "gapless" } }
   | { type: "seekTo"; data: { position: number; requestId?: string } }
   | { type: "ended"; generation?: number }
   | { type: "sourceError"; data: PlaybackFailure }
@@ -404,7 +404,7 @@ export interface PlayerApi {
     remainingMs: number,
     preference: TransitionPreference,
     options: LoadOptions,
-    mode?: import("./automix").TransitionMode,
+    mode?: import("./automix").PlaybackTransitionMode,
   ): Promise<IpcResponse<LoadResult>>;
   /** 加载音频（本地路径或网络地址）；可选下发权威 meta 用于 SMTC/托盘 */
   load: (source: string, options?: LoadOptions) => Promise<IpcResponse<LoadResult>>;

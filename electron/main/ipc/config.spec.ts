@@ -18,7 +18,7 @@ vi.mock("electron", () => ({
   },
 }));
 vi.mock("@main/store", () => ({
-  store: { set: mocks.set, clear: mocks.clear, replaceAll: mocks.replaceAll },
+  store: { setAndFlush: mocks.set, clear: mocks.clear, replaceAll: mocks.replaceAll },
 }));
 vi.mock("@main/services/localLyricRepo", () => ({ pruneLocalLyricRepos: vi.fn() }));
 vi.mock("@main/services/updater", () => ({
@@ -36,6 +36,10 @@ vi.mock("@main/server", () => ({}));
 vi.mock("@main/services/mcp/http", () => ({}));
 vi.mock("@main/services/orpheus", () => ({}));
 vi.mock("@main/services/thumbnail", () => ({}));
+
+vi.mock("./vocalBalance", () => ({ syncVocalSettings: vi.fn() }));
+vi.mock("@main/apis/kugou/modules/login_qr", () => ({ cancelKugouQrLogin: vi.fn() }));
+vi.mock("@main/services/windowsVolumeSync", () => ({ setWindowsVolumeSyncEnabled: vi.fn() }));
 
 import { registerConfigIpc } from "./config";
 

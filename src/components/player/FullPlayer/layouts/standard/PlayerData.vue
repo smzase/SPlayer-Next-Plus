@@ -208,7 +208,7 @@ const alignItems = computed(() => {
       </span>
       <span data-player-control="artists" data-player-control-kind="text" class="truncate">
         <template v-if="artists.length">
-          <template v-for="(artist, index) in artists" :key="artist.id ?? index">
+          <template v-for="(artist, index) in artists" :key="`${artist.id ?? ''}-${index}`">
             <span
               :class="
                 isArtistLinkable(artist) ? 'cursor-pointer transition-colors hover:text-cover' : ''

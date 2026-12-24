@@ -11,6 +11,20 @@ let layoutRevision = 0;
 let layoutAnimations: Animation[] = [];
 let outgoingControls: HTMLElement[] = [];
 
+/**
+ * 判断封面是否已经有可以快照的画面
+ * @param cover - 底栏或全屏封面容器
+ * @returns 当前显示层有可用图片或已解码的视频帧
+ */
+const hasReadyCover = (cover: HTMLElement): boolean => {
+  const layer = cover.querySelector("[data-player-cover-current]") ?? cover;
+  const video = layer.querySelector("video");
+  if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return true;
+  return Array.from(layer.querySelectorAll("img")).some(
+    (image) => image.complete && image.naturalWidth > 0,
+  );
+};
+
 /** 取消布局动画，释放隐藏或卸载页面上的临时尺寸与合成图层 */
 export const cancelPlayerLayoutTransition = (): void => {
   layoutRevision++;
@@ -310,8 +324,7 @@ export const setPlayerExpanded = (expanded: boolean): void => {
   const source = document.querySelector<HTMLElement>(
     `[data-player-cover="${expanded ? "bar" : "full"}"]`,
   );
-  const image = source?.querySelector<HTMLImageElement>(expanded ? "img[data-cover-image]" : "img");
-  if (!source || !image?.complete || !image.naturalWidth || !source.checkVisibility()) {
+  if (!source || !hasReadyCover(source) || !source.checkVisibility()) {
     status.isPlayerExpanded = expanded;
     return;
   }
@@ -334,12 +347,7 @@ export const setPlayerExpanded = (expanded: boolean): void => {
     const target = document.querySelector<HTMLElement>(
       `[data-player-cover="${expanded ? "full" : "bar"}"]`,
     );
-    const targetImage = target?.querySelector<HTMLImageElement>("img");
-    // 仅解码已加载图片或相同地址的缩略图，避免等待高清图片的网络请求
-    if (targetImage && (targetImage.complete || targetImage.src === image.src)) {
-      await targetImage.decode().catch(() => {});
-    }
-    if (playerTransition.value !== active || !target) return;
+    if (!target) return;
     covers.push(target);
     target.setAttribute("data-player-shared", "");
     root.style.setProperty("--player-cover-to-radius", getComputedStyle(target).borderRadius);

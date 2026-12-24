@@ -6,6 +6,7 @@ import type { SongListSortKey } from "@/types/list";
 import type { DropdownMenuItem } from "@/components/ui/SDropdownMenu.vue";
 import { loadCollection as loadCollectionService } from "@/services/collection";
 import { fetchPodcastPrograms, searchPodcastPrograms } from "@/apis/podcast/netease";
+import { useRouteScrollMemory } from "@/composables/useRouteScrollMemory";
 import { useCollectionSubscribe } from "@/composables/collection/useCollectionSubscribe";
 import { usePlaylistManage } from "@/composables/collection/usePlaylistManage";
 import { useCopyText } from "@/composables/useCopyText";
@@ -44,10 +45,15 @@ const route = useRoute();
 const router = useRouter();
 const status = useStatusStore();
 const { copy } = useCopyText();
+const { getSavedScrollTop, saveScrollTop } = useRouteScrollMemory("collection");
 
 const source = route.params.source as TrackSource;
 const type = route.params.type as CollectionType;
 const id = route.params.id as string;
+const serverId = typeof route.query.serverId === "string" ? route.query.serverId : undefined;
+const fallbackName = typeof route.query.name === "string" ? route.query.name : undefined;
+const scrollKey = `${route.path}:${serverId ?? ""}`;
+let pendingScrollTop = getSavedScrollTop(scrollKey);
 
 /** 按合集类型隔离排序偏好 */
 const sortKey = computed<SongListSortKey>(() => `collection.${type}`);
@@ -121,7 +127,7 @@ const handleListScroll = (event: Event) => {
   }
 };
 
-/** 加载当前服务器的合集详情，并作废上一轮请求 */
+/** 加载当前合集的详情并取消上一轮请求 */
 const loadCollection = async (): Promise<void> => {
   collapsed.value = false;
   descriptionOpen.value = false;
@@ -139,8 +145,8 @@ const loadCollection = async (): Promise<void> => {
 
   try {
     await loadCollectionService(source, type, id, {
-      serverId: typeof route.query.serverId === "string" ? route.query.serverId : undefined,
-      fallbackName: typeof route.query.name === "string" ? route.query.name : undefined,
+      serverId,
+      fallbackName,
       signal: myAbort.signal,
       onUpdate: (next) => {
         if (myAbort.signal.aborted) return;
@@ -435,11 +441,26 @@ const handleMoreMenu = async (key: string): Promise<void> => {
   }
 };
 
-watch(() => route.query.serverId, loadCollection, { immediate: true });
+void loadCollection();
 
+if (pendingScrollTop > 0) {
+  watch(
+    [songListRef, loading],
+    async ([list, isLoading]) => {
+      if (!list || pendingScrollTop === 0) return;
+      if (await list.restoreScrollTop(pendingScrollTop, !isLoading)) pendingScrollTop = 0;
+    },
+    { flush: "post" },
+  );
+}
+
+/** 离开时只保留滚动位置，释放详情数据 */
 onBeforeUnmount(() => {
   loadAbort?.abort();
   podcastSearchToken += 1;
+  const list = songListRef.value;
+  if (!list) return;
+  saveScrollTop(scrollKey, list.getScrollTop() || pendingScrollTop);
 });
 </script>
 

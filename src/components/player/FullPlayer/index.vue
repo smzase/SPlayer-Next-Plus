@@ -185,6 +185,7 @@ const { immersive, onPlayerMouseEnter, onPlayerMouseLeave, onMainMove, onBarEnte
 provide(fullPlayerContextKey, {
   immersive,
   layoutMenuOpen,
+  playerVisible,
   lyricMounted,
   contentActive,
   onLyricReady,

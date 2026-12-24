@@ -1,5 +1,5 @@
 /**
- * Kugou 歌词匹配
+ * KG 歌词匹配
  *
  * 两个入口：
  *  - getByPlatformId(hash) 按 hash 直取（kugou 的主键是 hash，不是数字 id；
@@ -46,7 +46,7 @@ const pickFormatted = (
 };
 
 /**
- * 按酷狗歌曲信息获取歌词，携带名称和时长以提高候选命中率
+ * 按 KG 歌曲信息获取歌词，携带名称和时长以提高候选命中率
  * @param args - 歌曲哈希、名称和毫秒时长
  * @returns 歌词及翻译，无可用内容时为 null
  */
@@ -92,7 +92,7 @@ const fetchLyric = async (args: {
   });
 };
 
-/** 按 Kugou hash 直取，没有 track 时精度受限 */
+/** 按 KG 的 hash 直取，没有 track 时精度受限 */
 export const getByPlatformId = (hash: string, track?: Track): Promise<LyricMatchResult | null> =>
   fetchLyric({ hash, name: track?.title, durationMs: track?.duration });
 

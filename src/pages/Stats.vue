@@ -177,14 +177,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="h-full min-h-0"
-    :class="
-      statsStore.source === 'netease'
-        ? 'overflow-hidden'
-        : 'overflow-y-auto [scrollbar-gutter:stable]'
-    "
-  >
+  <div :class="statsStore.source === 'netease' ? 'h-full min-h-0 overflow-hidden' : 'min-h-full'">
     <div
       class="mx-auto flex max-w-[1400px] flex-col gap-5 px-5 pt-2"
       :class="[

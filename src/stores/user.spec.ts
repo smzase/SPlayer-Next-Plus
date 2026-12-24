@@ -116,6 +116,103 @@ describe("平台用户会话与喜欢列表", () => {
     expect(store.likedSongIds.size).toBe(0);
   });
 
+  it("按歌单分页和归属加载完整列表，不受收藏计数滞后影响", async () => {
+    const store = loggedInStore();
+    const implementation = call.getMockImplementation()!;
+    const collected = { id: 20, name: "收藏歌单", creator: { userId: 2 } };
+    bodies.user_subcount = { code: 200, createdPlaylistCount: 2 };
+    call.mockImplementation((platform, name, params) => {
+      if (name !== "user_playlist") return implementation(platform, name, params);
+      const more = params.offset === 0;
+      return { ok: true, body: { code: 200, more, playlist: more ? [collected] : [playlist] } };
+    });
+
+    await store.loadContent(1);
+
+    expect(store.createdPlaylists.map(({ id }) => id)).toEqual(["10"]);
+    expect(store.subscribedPlaylists.map(({ id }) => id)).toEqual(["20"]);
+    expect(store.likedPlaylistId).toBe("10");
+    const listCalls = call.mock.calls.filter(([, name]) => name === "user_playlist");
+    expect(listCalls.map(([, , params]) => params.offset)).toEqual([0, 1]);
+  });
+
+  it("收藏成功只更新本地歌单，写入前的读取不能覆盖结果", async () => {
+    const store = loggedInStore();
+    await store.loadContent(1);
+    bodies.playlist_subscribe = { code: 200 };
+    const implementation = call.getMockImplementation()!;
+    let finish!: (value: unknown) => void;
+    const previousList = new Promise((resolve) => {
+      finish = resolve;
+    });
+    call
+      .mockClear()
+      .mockImplementation((platform, name, params) =>
+        name === "user_playlist" ? previousList : implementation(platform, name, params),
+      );
+    const loading = store.loadContent(1);
+    await vi.waitFor(() =>
+      expect(call.mock.calls.filter(([, name]) => name === "user_playlist")).toHaveLength(1),
+    );
+    cache.setItem.mockClear();
+
+    await store.togglePlaylistSubscribe({ id: "20", name: "待收藏歌单" }, true);
+    finish({ ok: true, body: bodies.user_playlist });
+    await loading;
+
+    expect(store.subscribedPlaylists.map(({ id }) => id)).toEqual(["20"]);
+    expect(call.mock.calls.filter(([, name]) => name === "user_playlist")).toHaveLength(1);
+    expect(cache.setItem.mock.calls.filter(([name]) => name === "playlists")).toHaveLength(1);
+  });
+
+  it("取消后过滤迟到的收藏列表，重新收藏时恢复显示", async () => {
+    const store = loggedInStore();
+    const item = { id: "20", name: "收藏歌单" };
+    bodies.playlist_subscribe = { code: 200 };
+    bodies.user_playlist = {
+      code: 200,
+      playlist: [playlist, { ...item, id: 20, subscribed: true }],
+    };
+    await store.refreshFavorites();
+    expect(store.subscribedPlaylists.map(({ id }) => id)).toEqual([item.id]);
+    await store.togglePlaylistSubscribe(item, false);
+    await store.refreshFavorites();
+    expect(store.subscribedPlaylists).toEqual([]);
+    await store.togglePlaylistSubscribe(item, true);
+    await store.refreshFavorites();
+    expect(store.subscribedPlaylists.map(({ id }) => id)).toEqual([item.id]);
+  });
+
+  it("收藏写入超时后只回读一次并接受服务端已写入的状态", async () => {
+    const store = loggedInStore();
+    await store.loadContent(1);
+    const item = { id: "20", name: "旧歌单名" };
+    bodies.playlist_subscribe = { code: 200 };
+    await store.togglePlaylistSubscribe(item, false);
+    cache.setItem.mockClear();
+    call.mockClear();
+    const implementation = call.getMockImplementation()!;
+    call.mockImplementation((platform, name, params) => {
+      if (name !== "playlist_subscribe") return implementation(platform, name, params);
+      bodies.user_playlist = {
+        code: 200,
+        playlist: [
+          playlist,
+          { id: 20, name: "已收藏歌单", subscribed: true },
+          { id: 30, name: "其他歌单", subscribed: true },
+        ],
+      };
+      return { ok: false, status: 502, error: "网络超时" };
+    });
+
+    await store.togglePlaylistSubscribe(item, true);
+
+    expect(store.subscribedPlaylists.map(({ name }) => name)).toEqual(["已收藏歌单", "其他歌单"]);
+    expect(cache.setItem.mock.calls.filter(([name]) => name === "playlists")).toHaveLength(1);
+    expect(call.mock.calls.filter(([, name]) => name === "playlist_subscribe")).toHaveLength(1);
+    expect(call.mock.calls.filter(([, name]) => name === "user_playlist")).toHaveLength(1);
+  });
+
   it("歌曲详情缺失不会被当成取消红心", async () => {
     const store = loggedInStore();
     await store.loadContent(1);

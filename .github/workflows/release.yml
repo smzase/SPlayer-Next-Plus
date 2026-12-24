@@ -83,7 +83,7 @@ jobs:
             runner: macos-latest
             target: macos-arm64
           - name: Linux x64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             target: linux-x64
           - name: Linux arm64
             runner: ubuntu-24.04-arm
@@ -109,6 +109,8 @@ jobs:
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
         with:
+          # 避免 Linux x64 复用其他 Ubuntu 版本编译的原生依赖
+          key: ${{ matrix.target == 'linux-x64' && matrix.runner || '' }}
           workspaces: ". -> target"
 
       # 校验标签、版本和更新通道
@@ -196,6 +198,8 @@ jobs:
         with:
           name: SPlayer-Next-Plus-${{ matrix.name }}
           path: dist/*.*
+          compression-level: 0
+          if-no-files-found: error
 
   # 合并多架构更新清单并发布为 GitHub Latest
   release:

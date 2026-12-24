@@ -1,133 +1,170 @@
-<script lang="ts">
-const hdCache = shallowRef<{ id: string; data: string } | null>(null);
-</script>
-
 <script setup lang="ts">
-import { useMediaStore } from "@/stores/media";
-import type { PlayerLayout } from "@/types/settings";
-import { useSettingsStore } from "@/stores/settings";
+import type { VNode } from "vue";
 import { useStatusStore } from "@/stores/status";
+import { useSettingsStore } from "@/stores/settings";
+import { useCoverArtwork, type CoverArtwork } from "@/composables/useCoverArtwork";
+import { useFullPlayer } from "../context";
+import type { PlayerLayout } from "@/types/settings";
 import { playerLayoutTransitionActive } from "@/services/playerTransition";
 
 const props = defineProps<{ layout: PlayerLayout }>();
-const settings = useSettingsStore();
-const media = useMediaStore();
+
+interface CoverLayer extends CoverArtwork {
+  id: number;
+}
+
+const FADE_MS = 500;
+const LOAD_TIMEOUT_MS = 5000;
 const status = useStatusStore();
+const settings = useSettingsStore();
+const { playerVisible } = useFullPlayer();
+const visibility = useDocumentVisibility();
+const focused = useWindowFocus();
 const coverVisible = computed(() => status.isPlayerExpanded && props.layout !== "fullLyric");
-
-/** 加载中的歌曲使用队列当前项作为封面兜底 */
-const displayTrack = computed(() => media.track ?? status.currentTrack);
-
-const coverSrc = computed(() =>
-  displayTrack.value?.source === "local" && hdCache.value?.id === displayTrack.value.id
-    ? hdCache.value.data
-    : displayTrack.value?.coverOriginal || displayTrack.value?.cover,
+const active = computed(() => coverVisible.value && visibility.value === "visible");
+const videoActive = computed(() => active.value && focused.value);
+const keepCover = computed(
+  () =>
+    props.layout !== "fullLyric" &&
+    (status.isPlayerExpanded || (playerVisible.value && visibility.value === "visible")),
 );
-
-watchEffect(async () => {
-  const id = displayTrack.value?.id;
-  if (!coverVisible.value || status.trackLoading || !id) return;
-  if (displayTrack.value?.source !== "local" || hdCache.value?.id === id) return;
-  const r = await window.api.player.getCoverRaw();
-  if (
-    displayTrack.value?.source !== "local" ||
-    displayTrack.value.id !== id ||
-    !r.success ||
-    !r.data
-  )
-    return;
-  hdCache.value = { id, data: r.data };
-});
+const { poster, video, rejectVideo } = useCoverArtwork(active);
 
 let layerId = 0;
-
-/** 创建封面图层，以递增标识丢弃迟到的解码结果 */
-const createLayer = () => ({
-  id: ++layerId,
-  src: coverSrc.value,
-  fallback: displayTrack.value?.cover,
-});
-
-const layers = shallowRef([createLayer()]);
-
-// 新图解码后才淡入，淡入结束前底层旧图保持不动，最多两层
-watch([coverSrc, () => displayTrack.value?.cover], async () => {
-  const layer = createLayer();
-  const decodes = [layer.src, layer.fallback].filter(Boolean).map((src) => {
-    const image = new Image();
-    image.src = src!;
-    return image.decode();
-  });
-  await Promise.any(decodes).catch(() => {});
-  if (layer.id === layerId) layers.value = [layers.value[0], layer];
-});
-
-const motion = shallowRef<{ key: string; src: string } | null>(null);
-const motionReady = ref(false);
-const videoRef = ref<HTMLVideoElement>();
-const motionKey = computed(() =>
-  JSON.stringify([
-    settings.player.motionCoverSource,
-    displayTrack.value?.source,
-    displayTrack.value?.serverId,
-    displayTrack.value?.serverRevision,
-    displayTrack.value?.id,
-  ]),
+const displayed = shallowRef<CoverLayer>({ ...poster.value, id: ++layerId });
+const incoming = shallowRef<CoverLayer | null>(null);
+const layers = computed(() =>
+  keepCover.value ? (incoming.value ? [displayed.value, incoming.value] : [displayed.value]) : [],
 );
-let motionRequest = 0;
+const videos = useTemplateRef<HTMLVideoElement[]>("videos");
+let animation: Animation | null = null;
+let loadTimeout: ReturnType<typeof setTimeout> | undefined;
+
+/** 新曲先显示图片，等可用的视频就绪后再淡入 */
+const target = computed(() =>
+  displayed.value.trackKey === poster.value.trackKey && video.value
+    ? { ...poster.value, video: video.value }
+    : poster.value,
+);
+
+/**
+ * 比较可见资源，视频持续播放时无需因底图升级重新创建视频
+ * @param left - 已显示或正在加载的封面
+ * @param right - 当前应显示的封面
+ * @returns 两者是否为同一封面
+ */
+const sameArtwork = (left: CoverArtwork, right: CoverArtwork): boolean =>
+  left.trackKey === right.trackKey &&
+  (left.video || right.video
+    ? left.video?.key === right.video?.key && left.video?.src === right.video?.src
+    : left.src === right.src && left.fallback === right.fallback);
+
+/** 放弃尚未呈现的图层，保留最后完整显示的封面 */
+const discardIncoming = (): void => {
+  clearTimeout(loadTimeout);
+  const previous = animation;
+  animation = null;
+  previous?.cancel();
+  incoming.value = null;
+};
+
+/**
+ * 新资源可显示后才盖住旧封面，后台或被替换的回调不提交
+ * @param layer - 已准备好的图层
+ * @param element - 图片或视频元素
+ */
+const reveal = async (layer: CoverLayer, element: HTMLElement): Promise<void> => {
+  if (!active.value || incoming.value?.id !== layer.id || animation) return;
+  const wrapper = element.closest<HTMLElement>("[data-player-cover-layer]");
+  if (!wrapper) return;
+  clearTimeout(loadTimeout);
+  const fade = settings.reducedMotion
+    ? null
+    : wrapper.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, fill: "both" });
+  animation = fade;
+  if (fade) await fade.finished.catch(() => {});
+  if (animation !== fade || !active.value || incoming.value?.id !== layer.id) return;
+  animation = null;
+  displayed.value = incoming.value;
+  incoming.value = null;
+  // 等显示层的透明度样式更新，再释放动画填充
+  await nextTick();
+  fade?.cancel();
+};
+
+/**
+ * 静态图层在图片子组件确认解码后进入过渡
+ * @param layer - 图片所属图层
+ * @param image - 已解码的原图或缩略图
+ */
+const onImageReady = (layer: CoverLayer, image: HTMLImageElement): void => {
+  if (!layer.video) void reveal(layer, image);
+};
+
+/**
+ * 视频不可用时重新选择同曲目的图片
+ * @param layer - 失败的视频图层
+ */
+const onVideoError = (layer: CoverLayer): void => {
+  if (layer.video && (displayed.value.id === layer.id || incoming.value?.id === layer.id))
+    rejectVideo(layer.video);
+};
 
 watch(
-  () =>
-    [
-      coverVisible.value && !status.trackLoading,
-      settings.player.motionCoverSource,
-      motionKey.value,
-    ] as const,
-  async ([active, source, key]) => {
-    const request = ++motionRequest;
-    if (motion.value && motion.value.key !== key) {
-      motion.value = null;
-      motionReady.value = false;
+  [active, target, coverVisible, keepCover],
+  ([visible, artwork, , keep], previous) => {
+    if (!keep) {
+      discardIncoming();
+      if (displayed.value.trackKey) displayed.value = { trackKey: "", id: ++layerId };
+      return;
     }
-    if (!active || source === "off" || !displayTrack.value || motion.value) return;
-    const src = await window.api.motionCover.resolve(toRaw(displayTrack.value), source);
-    if (src && request === motionRequest && motionKey.value === key) {
-      motion.value = { key, src };
+    if (visible && previous[2] === false) {
+      // 从底栏重新展开时使用当前曲目，不重放播放器收起期间的切歌
+      discardIncoming();
+      displayed.value = { ...poster.value, id: ++layerId };
+      return;
     }
+    if (!visible || sameArtwork(displayed.value, artwork)) {
+      discardIncoming();
+      return;
+    }
+    if (incoming.value && sameArtwork(incoming.value, artwork)) return;
+    discardIncoming();
+    const layer = { ...artwork, id: ++layerId };
+    incoming.value = layer;
+    loadTimeout = setTimeout(() => {
+      if (incoming.value?.id !== layer.id) return;
+      if (layer.video) onVideoError(layer);
+      else incoming.value = { ...layer, fallback: undefined };
+    }, LOAD_TIMEOUT_MS);
   },
   { immediate: true },
 );
 
-const visibility = useDocumentVisibility();
-
-// 跟随播放暂停，窗口隐藏时停止解码
 watch(
-  [videoRef, () => status.isPlaying, visibility, coverVisible],
-  ([video, playing, visible, shown]) => {
-    if (!video) {
-      motionReady.value = false;
-      return;
+  [videoActive, () => status.isPlaying, layers, video],
+  ([visible, playing, , current]) => {
+    for (const element of videos.value ?? []) {
+      if (visible && playing && current && element.dataset.motionKey === current.key) {
+        if (element.paused) void element.play().catch(() => {});
+      } else element.pause();
     }
-    if (playing && shown && visible === "visible") video.play().catch(() => {});
-    else video.pause();
   },
+  { flush: "post" },
 );
 
 /**
- * 移除后立即释放解码器与缓冲，不等 GC
- * @param el - 离场的视频元素
+ * 封面离场时及时释放视频解码器和缓冲
+ * @param vnode - 离场的视频节点
  */
-const releaseVideo = (el: Element): void => {
-  const video = el as HTMLVideoElement;
-  video.pause();
-  video.removeAttribute("src");
-  video.load();
+const releaseVideo = ({ el }: VNode): void => {
+  if (!(el instanceof HTMLVideoElement)) return;
+  el.pause();
+  el.removeAttribute("src");
+  el.load();
 };
 
-onBeforeUnmount(() => {
-  motionRequest++;
-  if (videoRef.value) releaseVideo(videoRef.value);
-});
+onBeforeUnmount(discardIncoming);
 </script>
 
 <template>
@@ -147,40 +184,36 @@ onBeforeUnmount(() => {
           : 'full-cover',
     ]"
   >
-    <!-- 切歌交叉淡入 -->
-    <TransitionGroup
-      :css="!settings.reducedMotion"
-      enter-active-class="transition-opacity duration-500 ease-linear"
-      enter-from-class="opacity-0"
-      @after-enter="layers = layers.slice(-1)"
+    <div
+      v-for="layer in layers"
+      :key="layer.id"
+      data-player-cover-layer
+      :data-player-cover-current="layer.id === displayed.id ? '' : undefined"
+      :class="layer.id === displayed.id ? '' : 'opacity-0'"
+      class="absolute inset-0"
     >
       <DetailCover
-        v-for="layer in layers"
-        :key="layer.id"
         :src="layer.src"
         :fallback="layer.fallback"
-        class="absolute! inset-0 size-full"
+        class="size-full"
+        @ready="onImageReady(layer, $event)"
       />
-    </TransitionGroup>
-    <!-- 动态封面 -->
-    <Transition
-      leave-active-class="transition-opacity duration-500"
-      leave-to-class="opacity-0"
-      @after-leave="releaseVideo"
-    >
       <video
-        v-if="motion && coverVisible"
-        ref="videoRef"
-        :key="motion.src"
-        :src="motion.src"
+        v-if="layer.video"
+        ref="videos"
+        :src="layer.video.src"
+        :poster="layer.fallback || layer.src"
+        :data-motion-key="layer.video.key"
+        preload="auto"
         muted
         loop
         playsinline
-        class="absolute inset-0 z-2 size-full object-cover transition-opacity duration-500"
-        :class="motionReady ? 'opacity-100' : 'opacity-0'"
-        @loadeddata="motionReady = true"
+        class="absolute inset-0 size-full object-cover"
+        @loadeddata="reveal(layer, $event.target as HTMLVideoElement)"
+        @error="onVideoError(layer)"
+        @vue:before-unmount="releaseVideo"
       />
-    </Transition>
+    </div>
   </div>
 </template>
 

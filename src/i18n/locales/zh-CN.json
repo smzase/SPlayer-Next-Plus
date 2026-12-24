@@ -100,9 +100,12 @@
     "cancel": "取消",
     "close": "关闭",
     "configure": "配置",
+    "manage": "管理",
     "more": "更多",
     "save": "保存",
     "add": "添加",
+    "clearList": "清空列表",
+    "enterKeyword": "输入关键词",
     "edit": "编辑",
     "delete": "删除",
     "enable": "启用",
@@ -355,6 +358,31 @@
       "deleteDone": "评论已删除"
     }
   },
+  "vocalBalance": {
+    "backing": "伴奏",
+    "original": "原声",
+    "vocals": "人声",
+    "reset": "恢复原声",
+    "towardBacking": "偏向伴奏 {amount}%",
+    "towardVocals": "偏向人声 {amount}%",
+    "openSettings": "前往设置",
+    "loadFailed": "状态读取失败",
+    "writeFailed": "调节失败",
+    "waiting": "等待播放",
+    "component": {
+      "missing": "组件未下载",
+      "downloading": "组件下载中",
+      "error": "组件安装失败",
+      "unsupported": "当前系统暂不支持"
+    },
+    "status": {
+      "idle": "原声",
+      "preparing": "正在分离",
+      "ready": "调节已生效",
+      "slow": "分离较慢，暂用原声",
+      "error": "分离失败"
+    }
+  },
   "equalizer": {
     "title": "均衡器",
     "preamp": "前级",
@@ -559,17 +587,20 @@
     }
   },
   "login": {
-    "qrTipWaiting": "请打开云音乐 APP 扫码登录",
-    "qrTipScanned": "扫描成功，请在客户端确认登录",
+    "platformTitle": "登录 {name} 平台",
+    "qrTipWaiting": "请使用手机客户端扫码登录",
+    "qrScanned": "已扫码",
+    "qrTipScanned": "扫描成功，请在 APP 中确认登录",
     "qrTipExpired": "二维码已过期，正在重试",
     "qrTipDone": "登录成功",
     "qrTipUnknown": "状态异常，请重试",
+    "qrLoadFailed": "二维码加载失败",
+    "qrCheckFailed": "扫码状态查询失败",
     "qrRefresh": "刷新二维码",
     "autoFetch": "自动获取",
     "autoFetchTitle": "使用前告知",
     "autoFetchTip": "该功能无法保证账号绝对安全，请自行判断是否使用。打开窗口后如出现白屏或无法点击，请关闭并重试",
     "autoFetchConfirm": "我已了解",
-    "manualCookie": "手动输入",
     "cookieHint": "只需 Cookie 中的 MUSIC_U 字段，例如：MUSIC_U=xxxx;",
     "cookiePlaceholder": "粘贴 Cookie，至少需要 MUSIC_U=xxx;",
     "cookieInvalid": "Cookie 无效，必须包含 MUSIC_U",
@@ -1109,6 +1140,7 @@
       "player": "播放设置",
       "lyric": "歌词设置",
       "externalLyric": "外部歌词",
+      "platformConfig": "平台配置",
       "appearance": "外观设置",
       "hotkeys": "快捷键配置",
       "services": "网络与服务",
@@ -1121,8 +1153,9 @@
       "about": "关于软件"
     },
     "section": {
-      "platformLogin": "平台登录",
-      "platformConfig": "平台配置",
+      "ncmPlatform": "NCM 平台",
+      "qmPlatform": "QM 平台",
+      "kgPlatform": "KG 平台",
       "network": "网络代理",
       "aboutApp": "关于软件",
       "specialThanks": "特别致谢",
@@ -1131,10 +1164,10 @@
       "update": "更新",
       "language": "语言",
       "playControl": "播放控制",
+      "vocalBalance": "人声分离",
       "playBehavior": "播放行为",
       "playbackTransition": "播放过渡",
       "audioSource": "播放音源",
-      "scrobble": "听歌打卡",
       "lyricContent": "歌词内容",
       "lyricExtensions": "歌词扩展",
       "lyricExclude": "歌词排除",
@@ -1163,6 +1196,7 @@
       "externalApi": "外部 API",
       "mcp": "MCP",
       "aiModel": "AI 模型",
+      "localLibrary": "本地曲库",
       "systemConfig": "系统配置",
       "listInteraction": "列表交互",
       "pluginManage": "导入插件",
@@ -1170,6 +1204,7 @@
       "streaming": "媒体源配置",
       "mediaServerManagement": "媒体源管理",
       "songCache": "歌曲缓存",
+      "cacheLimits": "缓存上限",
       "cache": "缓存管理",
       "database": "数据库管理",
       "downloadLocation": "下载配置",
@@ -1191,7 +1226,7 @@
       "commit": "提交",
       "date": "日期",
       "dependencies": {
-        "lyrics": "类 Apple Music 歌词显示组件库",
+        "lyrics": "AM 风格歌词显示组件库",
         "neteaseApi": "NCM API 备份 + 增强"
       }
     },
@@ -1207,18 +1242,13 @@
     "skipKeywordsSongs": {
       "label": "跳过指定关键词歌曲",
       "description": "检测到歌曲标题或歌手名包含指定关键词时自动跳过",
-      "button": "管理",
       "enable": "启用跳过关键词歌曲",
       "enableDesc": "播放时若命中关键词列表则自动跳至下一首"
     },
     "skipKeywordsRules": {
       "label": "关键词列表",
       "description": "自定义需要跳过的歌曲关键词列表",
-      "button": "管理",
       "hint": "当歌曲标题或歌手名包含以下关键词时将自动跳过",
-      "placeholder": "输入关键词",
-      "add": "添加",
-      "clear": "清空当前列表",
       "empty": "尚未配置任何关键词",
       "duplicate": "已存在该关键词"
     },
@@ -1301,6 +1331,29 @@
       "unsupported": "暂不支持",
       "missing": "未安装",
       "error": "安装失败"
+    },
+    "vocalSeparationEnabled": {
+      "label": "启用人声分离",
+      "description": "开启人声分离相关功能"
+    },
+    "vocalSeparationModel": {
+      "label": "人声分离组件",
+      "description": "首次使用需下载模型和运行库，删除后恢复原声",
+      "hint": "下载模型和运行库后可离线使用",
+      "manage": "管理组件",
+      "download": "下载组件",
+      "missing": "未安装",
+      "ready": "已安装",
+      "downloading": "正在下载",
+      "error": "安装失败",
+      "unsupported": "当前设备暂不支持",
+      "unavailable": "无法读取安装状态",
+      "cancelFailed": "取消失败，可再试一次",
+      "removeFailed": "删除失败，可再试一次"
+    },
+    "keepVocalBalanceOnTrackChange": {
+      "label": "切歌时保留人声分离效果",
+      "description": "关闭后，切到下一首时恢复原声"
     },
     "transitionPreference": {
       "label": "混音交接倾向",
@@ -1469,18 +1522,14 @@
     "excludeLyricsRules": {
       "label": "自定义规则",
       "description": "在内置默认规则之外追加关键词与正则表达式",
-      "button": "管理",
       "hint": "用户规则会与内置规则合并使用",
       "tabKeywords": "关键词",
       "tabRegexes": "正则表达式",
       "keywordHint": "元数据关键词过滤，匹配冒号前的内容",
-      "keywordPlaceholder": "输入关键词",
       "regexHint": "支持 JavaScript 正则表达式，编译时忽略大小写",
       "regexPlaceholder": "输入正则字符串",
-      "add": "添加",
       "remove": "移除",
       "empty": "尚未配置任何规则",
-      "clear": "清空当前列表",
       "duplicate": "已存在该规则",
       "invalidRegex": "无效的正则表达式"
     },
@@ -1524,6 +1573,7 @@
         "toggleTaskbarLyric": "切换任务栏歌词",
         "openPlayer": "打开播放界面",
         "closePlayer": "关闭播放界面",
+        "togglePlayer": "展开 / 收起播放界面",
         "togglePlaylist": "展开 / 收起播放列表",
         "openSearch": "打开搜索",
         "searchInPage": "页面内搜索",
@@ -1798,6 +1848,8 @@
       "left": "居左",
       "center": "居中",
       "right": "居右",
+      "top": "靠上",
+      "bottom": "靠下",
       "justify": "两端对齐"
     },
     "desktopLyricWordByWord": {
@@ -2269,16 +2321,18 @@
         "disconnected": "已断开 Last.fm 连接"
       }
     },
+    "ncmAccount": {
+      "label": "NCM 账号"
+    },
     "qmAccount": {
-      "label": "QQ 音乐账号"
+      "label": "QM 账号"
     },
     "kgAccount": {
-      "label": "酷狗音乐账号"
+      "label": "KG 账号"
     },
     "platformLogin": {
       "title": "登录 {name} 账号",
-      "desc": "登录后可获取对应平台播放地址",
-      "loginWeb": "网页登录",
+      "desc": "登录后可使用对应平台音乐能力",
       "loginQr": "扫码登录",
       "loginQrQQ": "QQ 扫码登录",
       "loginQrWX": "微信扫码登录",
@@ -2287,7 +2341,7 @@
       "logout": "退出登录",
       "logoutTitle": "退出 {name} 登录",
       "logoutConfirm": "确定要退出当前 {name} 账号（{user}）吗？",
-      "cookieTitle": "设置 {name} Cookie",
+      "cookieTitle": "{name} Cookie 登录",
       "cookiePlaceholder": "请输入 Cookie",
       "toast": {
         "loginSuccess": "{name} 登录成功：{user}",
@@ -2296,6 +2350,37 @@
         "cookieSuccess": "{name} Cookie 设置成功",
         "cookieInvalid": "Cookie 无效，请检查后重试"
       }
+    },
+    "musicFolders": {
+      "label": "音乐目录",
+      "description": "管理本地曲库扫描的文件夹"
+    },
+    "folderVisibility": {
+      "label": "文件夹可见性",
+      "description": "选择在本地曲库中显示的文件夹",
+      "hint": "关闭文件夹会同时隐藏其子文件夹，重新开启后保留子文件夹原有设置",
+      "search": "搜索文件夹名称或路径",
+      "empty": "暂无已扫描的文件夹",
+      "failed": "读取文件夹失败"
+    },
+    "shortAudioFilter": {
+      "label": "过滤短音频",
+      "description": "在本地曲库中隐藏短于所选时长的音频",
+      "off": "不过滤",
+      "seconds15": "15 秒",
+      "seconds30": "30 秒",
+      "seconds60": "60 秒",
+      "seconds90": "90 秒",
+      "seconds120": "120 秒"
+    },
+    "artistSeparators": {
+      "label": "歌手分隔符",
+      "description": "设置本地音乐标签中用于拆分多位歌手的分隔符",
+      "hint": "清空列表后不再拆分歌手。修改后，请在本地曲库中执行全量扫描以更新已有歌曲",
+      "placeholder": "输入分隔符",
+      "duplicate": "该分隔符已存在",
+      "empty": "不拆分歌手名称",
+      "reset": "恢复默认"
     },
     "rememberWindowState": {
       "label": "记忆窗口状态",
@@ -2478,6 +2563,7 @@
       "quit": "退出应用",
       "hide": "最小化到托盘"
     },
+    "saveFailed": "设置未能保存，请重试",
     "storageManager": {
       "label": "数据管理",
       "description": "备份、恢复、重置设置或清除全部数据"
@@ -2502,17 +2588,15 @@
       "label": "重置设置",
       "description": "将全部设置项还原为默认值，不影响歌单与本地音乐库",
       "button": "重置",
-      "confirmTitle": "重置设置？",
-      "confirmDesc": "全部设置项将还原为默认值，操作不可恢复",
-      "done": "设置已重置"
+      "confirmTitle": "重置设置并重启？",
+      "confirmDesc": "系统设置、界面偏好和主题将恢复为默认值，应用将重启"
     },
     "resetAll": {
       "label": "清除全部数据",
       "description": "清空全部歌单、登录状态、缓存并重置设置",
       "button": "清除",
-      "confirmTitle": "清除全部数据？",
-      "confirmDesc": "将清空全部歌单、登录状态、缓存并重置设置，操作不可恢复",
-      "done": "全部数据已清除"
+      "confirmTitle": "清除全部数据并重启？",
+      "confirmDesc": "将清空全部歌单、登录状态、缓存并重置设置，应用将重启，操作不可恢复"
     },
     "pluginImport": {
       "label": "导入插件"
@@ -2681,13 +2765,13 @@
       "label": "缓存流媒体",
       "description": "播放个人流媒体服务器歌曲时缓存至本地"
     },
-    "motionCoverSizeLimit": {
-      "label": "动态封面缓存上限",
-      "description": "超出后自动清理最久未播放的动态封面"
-    },
     "songCacheSizeLimit": {
-      "label": "缓存上限",
-      "description": "缓存达到上限后将自动清理，∞ 表示不限制"
+      "label": "歌曲文件",
+      "description": "超出上限时清理最久未使用的歌曲缓存，∞ 表示不限"
+    },
+    "motionCoverSizeLimit": {
+      "label": "动态封面",
+      "description": "超出上限时清理最久未使用的动态封面"
     },
     "downloadEnabled": {
       "label": "启用下载功能"
@@ -2931,7 +3015,8 @@
   },
   "folder": {
     "label": "文件夹",
-    "totalFolders": "共 {count} 个"
+    "totalFolders": "共 {count} 个",
+    "resizeTree": "调整文件夹树宽度"
   },
   "stats": {
     "label": "统计",

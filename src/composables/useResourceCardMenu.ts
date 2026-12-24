@@ -221,6 +221,10 @@ export const useResourceCardMenu = (resourceType: Ref<ResourceCardType>) => {
     }
   };
 
+  /**
+   * 取消卡片资源的收藏或打开自建播客管理页
+   * @param item - 当前资源卡片
+   */
   const deleteResource = async (item: CoverItem): Promise<void> => {
     const type = resourceType.value;
     const createdPodcast =
@@ -245,7 +249,7 @@ export const useResourceCardMenu = (resourceType: Ref<ResourceCardType>) => {
         return;
       }
       if (type === "playlist") {
-        await user.togglePlaylistSubscribe(item.id, false);
+        await user.togglePlaylistSubscribe({ id: item.id, name: item.title }, false);
       } else if (type === "album") {
         await user.toggleAlbumSubscribe(item.id, false);
       } else if (type === "artist") {

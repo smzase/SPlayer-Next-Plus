@@ -25,7 +25,10 @@ vi.mock("@/stores/settings", async () => {
     useSettingsStore: defineStore("settings", {
       state: () => ({
         appearance: { showQualitySwitch: false },
-        system: { player: { syncWindowsVolumeMixer: false } },
+        system: {
+          player: { syncWindowsVolumeMixer: false },
+          system: { vocalSeparationEnabled: false },
+        },
         isDesktopLyricOpen: false,
       }),
     }),

@@ -38,17 +38,23 @@ const exitBatch = (): void => {
   selectedIds.value = new Set();
 };
 
-/** 当前 tab */
-const activeTab = computed<FavTab>(() => {
+/** 离开收藏页时保留标签和网格实例 */
+const activeTab = computed<FavTab>((previous) => {
+  if (route.name !== "favorites") return previous ?? "playlist";
   const tab = route.query.tab;
   return typeof tab === "string" && (TAB_KEYS as readonly string[]).includes(tab)
     ? (tab as FavTab)
     : "playlist";
 });
 
-const onTabSwitch = (key: string): void => {
+/**
+ * 在收藏页切换标签并退出批量选择
+ * @param tab - 目标收藏分类
+ */
+const onTabSwitch = (tab: string): void => {
+  if (route.name !== "favorites") return;
   exitBatch();
-  router.replace({ query: { ...route.query, tab: key } });
+  router.replace({ query: { ...route.query, tab } });
 };
 
 const tabs = computed(() => [
@@ -109,6 +115,7 @@ const invertSelection = (): void => {
   );
 };
 
+/** 逐项取消所选资源的收藏，保留失败项供重试 */
 const requestBatchUnsubscribe = async (): Promise<void> => {
   if (batchRemoving.value) return;
   const type = activeTab.value;
@@ -127,7 +134,8 @@ const requestBatchUnsubscribe = async (): Promise<void> => {
   let successCount = 0;
   for (const item of items) {
     try {
-      if (type === "playlist") await user.togglePlaylistSubscribe(item.id, false);
+      if (type === "playlist")
+        await user.togglePlaylistSubscribe({ id: item.id, name: item.title }, false);
       else if (type === "album") await user.toggleAlbumSubscribe(item.id, false);
       else await user.toggleArtistSubscribe(item.id, false);
       successCount += 1;

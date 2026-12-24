@@ -18,13 +18,13 @@ vi.mock("@/stores/settings", () => ({
 }));
 vi.mock("@/composables/useDialog", () => ({ dialog: { confirm: mocks.confirm } }));
 vi.mock("@/settings/useSettingModel", () => ({
-  useSettingModel: () =>
-    computed({
-      get: () => mocks.enabled,
-      set: (value: boolean) => {
-        mocks.enabled = value;
-      },
-    }),
+  useSettingModel: () => ({
+    model: computed(() => mocks.enabled),
+    setValue: (value: boolean) => {
+      mocks.enabled = value;
+      return true;
+    },
+  }),
 }));
 vi.mock("@/components/settings/custom/FileCacheManager.vue", () => ({ default: {} }));
 vi.mock("@/components/settings/custom/DbCacheManager.vue", () => ({ default: {} }));

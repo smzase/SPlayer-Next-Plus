@@ -32,7 +32,7 @@ export const useStatusStore = defineStore(
     /** 原生输出回调正在混合相邻两曲 */
     const transitioning = ref(false);
     /** 正在进行的过渡类型 */
-    const transitionMode = ref<"crossfade" | "automix">("crossfade");
+    const transitionMode = ref<"crossfade" | "automix" | "gapless">("crossfade");
     /** 全屏播放器展开状态 */
     const isPlayerExpanded = ref(false);
     /** 外层播放队列 */
@@ -49,6 +49,8 @@ export const useStatusStore = defineStore(
     const commentsTrack = shallowRef<Track | null>(null);
     /** 音频输出信息弹窗状态 */
     const audioInfoOpen = ref(false);
+    /** 人声分离调节弹窗状态 */
+    const vocalBalanceOpen = ref(false);
     /** 全屏播放器是否展示歌词 */
     const showLyric = ref(true);
     /** 当前播放索引 */
@@ -95,6 +97,8 @@ export const useStatusStore = defineStore(
     const likedPageTab = ref<ContentScope>("local");
     /** 设置弹窗上次手动选择的大分类 */
     const settingsCategory = ref("");
+    /** 文件树宽度（px） */
+    const folderTreeWidth = ref<number | null>(256);
     /** 各列表作用域的排序偏好，仅保存非默认项 */
     const sortPreferences = ref<Partial<Record<SongListSortKey, SongListSortPreference>>>({});
 
@@ -188,6 +192,7 @@ export const useStatusStore = defineStore(
       commentsTarget,
       commentsTrack,
       audioInfoOpen,
+      vocalBalanceOpen,
       showLyric,
       outputDevices,
       playIndex,
@@ -207,6 +212,7 @@ export const useStatusStore = defineStore(
       myPlaylistSource,
       likedPageTab,
       settingsCategory,
+      folderTreeWidth,
       sortPreferences,
       getSortPreference,
       setSortPreference,
@@ -233,6 +239,7 @@ export const useStatusStore = defineStore(
         "myPlaylistSource",
         "likedPageTab",
         "settingsCategory",
+        "folderTreeWidth",
         "sortPreferences",
       ],
     },

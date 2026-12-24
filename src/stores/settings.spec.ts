@@ -5,20 +5,37 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSettingsStore } from "./settings";
 import { DEFAULT_SIDEBAR_NAV_GROUPS } from "@/types/settings";
 import { SIDEBAR_NAV_META } from "@/utils/sidebarNav";
-import type { DragRightClickAction } from "@shared/types/settings";
+import type { DragRightClickAction, SystemConfig } from "@shared/types/settings";
 import { defaultSystemConfig } from "@shared/defaults/settings";
 
+const mocks = vi.hoisted(() => ({
+  getAll: vi.fn(),
+  set: vi.fn(),
+  reset: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock("@/composables/useToast", () => ({ toast: { error: mocks.toastError } }));
+
 beforeEach(() => {
+  localStorage.clear();
+  const pinia = createPinia().use(persistedState);
+  createApp({}).use(pinia);
+  setActivePinia(pinia);
+  mocks.set.mockReset();
+  mocks.getAll.mockReset();
+  mocks.reset.mockReset();
   vi.stubGlobal("api", {
-    desktopLyric: { onConfigChange: () => vi.fn() },
-    dynamicIsland: { onConfigChange: () => vi.fn() },
+    config: { getAll: mocks.getAll, set: mocks.set, reset: mocks.reset },
+    desktopLyric: { onConfigChange: vi.fn(() => () => {}) },
+    dynamicIsland: { onConfigChange: vi.fn(() => () => {}) },
     window: {
-      onDesktopLyricVisibilityChange: () => vi.fn(),
-      onDynamicIslandVisibilityChange: () => vi.fn(),
-      onTaskbarLyricVisibilityChange: () => vi.fn(),
-      isDesktopLyricOpen: async () => false,
-      isDynamicIslandOpen: async () => false,
-      isTaskbarLyricOpen: async () => false,
+      onDesktopLyricVisibilityChange: vi.fn(() => () => {}),
+      onDynamicIslandVisibilityChange: vi.fn(() => () => {}),
+      onTaskbarLyricVisibilityChange: vi.fn(() => () => {}),
+      isDesktopLyricOpen: vi.fn(async () => false),
+      isDynamicIslandOpen: vi.fn(async () => false),
+      isTaskbarLyricOpen: vi.fn(async () => false),
     },
   });
 });
@@ -85,6 +102,28 @@ describe("上游设置迁移", () => {
     expect(settings.lyricEngine).toBe("physics");
     settings.$dispose();
   });
+
+  it.each([undefined, false])(
+    "恢复旧备份时仅在全局逐字开关缺失时继承窗口设置：%s",
+    async (saved) => {
+      const settings = useSettingsStore();
+      const config = structuredClone(defaultSystemConfig);
+      Object.assign(config.desktopLyric, { autoGenerateWordByWord: true });
+      Object.assign(window.api.config, { replaceAll: vi.fn(async () => config) });
+      await settings.restoreSystem(config);
+      settings.$reset();
+      localStorage.setItem(
+        "settings",
+        JSON.stringify({ lyric: { autoGenerateWordByWord: saved } }),
+      );
+      settings.$hydrate();
+      settings.$persist();
+      expect(JSON.parse(localStorage.getItem("settings")!).lyric.autoGenerateWordByWord).toBe(
+        saved ?? true,
+      );
+      settings.$dispose();
+    },
+  );
 
   it.each([
     { stored: { coverLayout: "fullscreen" }, expected: "fullCover" },
@@ -222,6 +261,7 @@ describe("fork 侧边栏入口迁移", () => {
     const next = ["https://changed.example/%p/%s.ttml"];
     const pending = settings.setSystem("lyric.amllDbServer", next);
     expect(settings.system.lyric.amllDbServer).toEqual(previous);
+    await Promise.resolve();
     finish();
     await pending;
     expect(settings.system.lyric.amllDbServer).toEqual(next);
@@ -259,5 +299,102 @@ describe("fork 侧边栏入口迁移", () => {
     expect(settings.appearance.sidebarNavGroups[0].name).toBe("自定义");
     expect(settings.appearance.sidebarHoverExpand).toBe(true);
     settings.$dispose();
+  });
+});
+
+/** 模拟主进程返回的配置，数组使用非空真实值 */
+const populatedConfig = (): SystemConfig => {
+  const config = structuredClone(defaultSystemConfig);
+  config.localLyric.repoDirs = ["D:/lyrics"];
+  config.library.scanDirs = ["D:/Music"];
+  config.player.equalizer.bands = [1, 0, 0, 0, 0, 0, 0, 0, 0, 2];
+  return config;
+};
+
+describe("系统配置同步", () => {
+  it("内容未变的重新同步不产生任何响应式写入", async () => {
+    const config = populatedConfig();
+    // IPC 每次返回新的对象与数组引用，这里用 structuredClone 复现
+    mocks.getAll.mockImplementation(async () => structuredClone(config));
+    const settings = useSettingsStore();
+    await settings.syncSystem();
+
+    const onChange = vi.fn();
+    watch(() => settings.system, onChange, { deep: true, flush: "sync" });
+    await settings.syncSystem();
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("只写入真实变化的字段，未变化的数组保持原引用", async () => {
+    const config = populatedConfig();
+    mocks.getAll.mockImplementation(async () => structuredClone(config));
+    const settings = useSettingsStore();
+    await settings.syncSystem();
+    const scanDirs = settings.system.library.scanDirs;
+
+    const onChange = vi.fn();
+    watch(() => settings.system, onChange, { deep: true, flush: "sync" });
+    config.localLyric.repoDirs = ["D:/lyrics", "E:/lyrics"];
+    await settings.syncSystem();
+
+    expect(onChange).toHaveBeenCalled();
+    expect(settings.system.localLyric.repoDirs).toEqual(["D:/lyrics", "E:/lyrics"]);
+    expect(settings.system.library.scanDirs).toBe(scanDirs);
+  });
+
+  it("较早读取的快照不能覆盖已确认保存的配置", async () => {
+    const settings = useSettingsStore();
+    const stale = Promise.withResolvers<SystemConfig>();
+    mocks.getAll.mockReturnValue(stale.promise);
+    const read = settings.syncSystem();
+    await Promise.resolve();
+    expect(mocks.getAll).toHaveBeenCalledOnce();
+
+    expect(await settings.setSystem("localLyric.repoDirs", ["E:/lyrics"])).toBe(true);
+    stale.resolve(populatedConfig());
+    await read;
+    expect(settings.system.localLyric.repoDirs).toEqual(["E:/lyrics"]);
+  });
+
+  it("失败的写入从未更新界面，也不会阻塞后续修改", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const settings = useSettingsStore();
+    const deferred = Promise.withResolvers<void>();
+    mocks.set.mockReturnValueOnce(deferred.promise);
+    const first = settings.setSystem("cache.fileRefreshIntervalDays", 10);
+    const second = settings.setSystem("cache.fileRefreshIntervalDays", 20);
+    await Promise.resolve();
+    expect(settings.system.cache.fileRefreshIntervalDays).toBe(30);
+    expect(mocks.set).toHaveBeenCalledExactlyOnceWith("cache.fileRefreshIntervalDays", 10);
+
+    deferred.reject(new Error("写盘失败"));
+    expect(await first).toBe(false);
+    expect(await second).toBe(true);
+    expect(settings.system.cache.fileRefreshIntervalDays).toBe(20);
+    expect(mocks.toastError).toHaveBeenCalledOnce();
+  });
+
+  it("重置使用确认后的系统快照，并持久化全新的界面默认值", async () => {
+    const settings = useSettingsStore();
+    const config = populatedConfig();
+    config.player.lyricOffsets["song"] = 350;
+    mocks.getAll.mockResolvedValue(config);
+    await settings.syncSystem();
+    settings.appearance.closeAction = "quit";
+    settings.player.outputDevice = "external";
+    settings.isDesktopLyricOpen = true;
+    mocks.reset.mockResolvedValue(structuredClone(defaultSystemConfig));
+
+    await settings.resetSystem();
+    settings.$reset();
+    settings.$persist();
+    const saved = JSON.parse(localStorage.getItem("settings")!);
+    expect(saved.appearance.closeAction).toBe("hide");
+    expect(saved.player.outputDevice).toBeNull();
+    expect(saved.system).toBeUndefined();
+    expect(saved.isDesktopLyricOpen).toBeUndefined();
+    expect(settings.system.player.lyricOffsets).toEqual({});
+    expect(settings.system.localLyric.repoDirs).toEqual([]);
   });
 });

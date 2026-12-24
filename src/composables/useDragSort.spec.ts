@@ -66,6 +66,7 @@ describe("虚拟列表拖拽排序", () => {
       },
       scrollToIndex: vi.fn(),
       getScrollTop: () => scroller.scrollTop,
+      restoreScrollTop: vi.fn(),
       getItemTop: (index) => 32 + index * 50,
       getDropInfoByOffset: (offset) => ({
         index: Math.max(0, Math.min(19, Math.floor((offset - 32) / 50))),

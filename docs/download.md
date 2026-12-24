@@ -2,38 +2,30 @@
 title: 下载
 ---
 
-# 下载 SPlayer-Next
-
-下方会自动从 GitHub 拉取对应更新通道的最新版本，并根据你的系统推荐合适的安装包。默认选择 Stable 正式版；若下载缓慢，可切换镜像线路。
+# 下载 SPlayer-Next-Plus
 
 <DownloadPage />
 
 ## 更新通道
 
-| 通道       | 适合人群           | 可收到的版本               | 版本格式示例    |
-| ---------- | ------------------ | -------------------------- | --------------- |
-| **Stable** | 日常使用           | Stable                     | `1.2.0`         |
-| **Beta**   | 愿意提前体验新功能 | Beta、后续 Stable          | `1.3.0-beta.1`  |
-| **Alpha**  | 开发测试与问题反馈 | Alpha、后续 Beta 和 Stable | `1.4.0-alpha.1` |
-
-SPlayer-Next-Plus 应用内仅使用一个更新渠道：**设置 → 关于软件 → 检查更新** 会检查 [本 fork 的 Latest 发行版](https://github.com/smzase/SPlayer-Next-Plus/releases/latest)，版本号可保留 `-beta.1` 后缀。
+SPlayer-Next-Plus 通过 **设置 → 关于软件 → 检查更新** 获取 [本 fork 的 Latest 发行版](https://github.com/smzase/SPlayer-Next-Plus/releases/latest)。版本号可以包含 `-beta.1` 或 `-alpha.1` 后缀。下载页的版本筛选仅用于手动下载。
 
 ## 其他获取方式
 
-- **历史版本**：前往 [GitHub Releases](https://github.com/SPlayer-Dev/SPlayer-Next/releases) 查看全部归档。
-- **开发版**：可在 [GitHub Actions](https://github.com/SPlayer-Dev/SPlayer-Next/actions) 工作流产物中获取最新构建（需登录 GitHub）。
+- 在 [GitHub Releases](https://github.com/smzase/SPlayer-Next-Plus/releases) 查看历史版本
+- 登录 GitHub 后可在 [GitHub Actions](https://github.com/smzase/SPlayer-Next-Plus/actions) 下载工作流构建产物
 
 ## 安装提示
 
-- **Windows**：提供安装版（含自动更新）与单文件便携版，按需选择。
-- **macOS**：首次打开若提示「应用已损坏」或无法验证，请参考 [Mac 应用显示已损坏](/troubleshooting/macos-damaged)。
-- **Linux**：不确定发行版格式时优先选择 AppImage；启动异常可参考 [Ubuntu 沙箱启动失败](/troubleshooting/ubuntu-sandbox)。
+- **Windows** 推荐使用支持自动更新的安装版，使用便携版时请先完整解压 ZIP，再运行 `SPlayer-Next-Plus.exe`
+- **macOS** 首次打开若提示「应用已损坏」或无法验证，请参考 [Mac 应用显示已损坏](/troubleshooting/macos-damaged)
+- **Linux** 不确定安装包格式时可选 AppImage，遇到沙箱问题请参考 [Ubuntu 沙箱启动失败](/troubleshooting/ubuntu-sandbox)
 
 ## Linux 安装
 
 ### Arch Linux
 
-本软件现已收录于 [Arch Linux 中文社区仓库](https://www.archlinuxcn.org/archlinux-cn-repo-and-mirror/)
+上游 SPlayer-Next 已收录于 [Arch Linux 中文社区仓库](https://www.archlinuxcn.org/archlinux-cn-repo-and-mirror/)
 
 若还未配置 Arch Linux 中文社区仓库，前往 [Wiki](https://wiki.archlinuxcn.org/zh/Arch_Linux_%E4%B8%AD%E6%96%87%E7%A4%BE%E5%8C%BA%E4%BB%93%E5%BA%93) 进行配置
 

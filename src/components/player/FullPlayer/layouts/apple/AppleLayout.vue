@@ -39,11 +39,16 @@ const toggleLyric = (): void => {
     class="apple-layout"
     :class="{ 'info-centered': infoCentered, 'motion-reduced': settings.reducedMotion }"
   >
-    <AppleControlThumb class="thumb" @collapse="setPlayerExpanded(false)" />
-    <div class="cover">
+    <AppleControlThumb
+      class="thumb"
+      @mouseenter="onBarEnter"
+      @mouseleave="onBarLeave"
+      @collapse="setPlayerExpanded(false)"
+    />
+    <div class="cover" @mouseenter="onBarEnter" @mouseleave="onBarLeave">
       <div id="player-cover-apple" class="size-full" />
     </div>
-    <div class="controls"><AppleControls /></div>
+    <div class="controls" @mouseenter="onBarEnter" @mouseleave="onBarLeave"><AppleControls /></div>
     <!-- 右侧歌词 -->
     <div
       class="lyric group flex flex-col"
@@ -76,6 +81,20 @@ const toggleLyric = (): void => {
       @mouseenter="onBarEnter"
       @mouseleave="onBarLeave"
     >
+      <SButton
+        v-if="settings.system.system.vocalSeparationEnabled"
+        data-player-control="vocal-balance"
+        type="cover"
+        variant="text"
+        circle
+        size="large"
+        class="opacity-45 hover:opacity-80"
+        :aria-label="t('settings.section.vocalBalance')"
+        :title="t('settings.section.vocalBalance')"
+        @click="status.vocalBalanceOpen = true"
+      >
+        <IconLucideMic class="size-6" />
+      </SButton>
       <SButton
         data-player-control="lyric-toggle"
         type="cover"

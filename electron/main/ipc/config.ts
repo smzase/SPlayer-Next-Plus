@@ -11,6 +11,7 @@ import {
 } from "@main/services/media";
 import { reloadConfig as reloadLastfmConfig } from "@main/services/lastfm";
 import {
+  setFadeDuration,
   setNormalizationEnabled,
   setEqualizerEnabled,
   setEqualizerBands,
@@ -40,15 +41,28 @@ import { setOrpheusProtocolRegistered } from "@main/services/orpheus";
 import { setTaskbarThumbnailEnabled } from "@main/services/thumbnail";
 import { setWindowsVolumeSyncEnabled } from "@main/services/windowsVolumeSync";
 import { getUpdateState } from "@main/services/updater";
+import { syncVocalSettings } from "./vocalBalance";
+import type { EqualizerSettings } from "@shared/types/settings";
 import { refreshPowerBlocker } from "@main/utils/powerBlocker";
+import { cancelKugouQrLogin } from "@main/apis/kugou/modules/login_qr";
 
 /**
  * 应用配置写入后的副作用
  * @param keyPath - 配置路径
  * @param value - 新值
+ * @param previousEqualizer - 整组均衡器保存前的配置
  */
-const applyConfigChange = (keyPath: string, value: unknown): void => {
+const applyConfigChange = (
+  keyPath: string,
+  value: unknown,
+  previousEqualizer?: EqualizerSettings,
+): void => {
   switch (keyPath) {
+    case "system":
+    case "system.vocalSeparationEnabled":
+    case "system.keepVocalBalanceOnTrackChange":
+      syncVocalSettings();
+      break;
     case "localLyric":
     case "localLyric.repoDirs":
     case "localLyric.enableLocalLyricOverride":
@@ -56,6 +70,9 @@ const applyConfigChange = (keyPath: string, value: unknown): void => {
       break;
     case "player.keepScreenAwake":
       refreshPowerBlocker();
+      break;
+    case "system.kugouLoginVersion":
+      cancelKugouQrLogin();
       break;
     case "media.systemMediaControls":
       value ? enableMedia() : disableMedia();
@@ -71,12 +88,27 @@ const applyConfigChange = (keyPath: string, value: unknown): void => {
     case "lastfm.loveSync":
       reloadLastfmConfig();
       break;
+    case "player.fadeEnabled":
+    case "player.fadeDuration": {
+      const { fadeEnabled, fadeDuration } = store.get("player");
+      setFadeDuration(fadeEnabled ? fadeDuration : 0);
+      break;
+    }
     case "player.loudnessNormalization":
       setNormalizationEnabled(value as boolean);
       break;
     case "player.syncWindowsVolumeMixer":
       setWindowsVolumeSyncEnabled(value as boolean);
       break;
+    case "player.equalizer": {
+      const { enabled, bands, preamp } = store.get("player.equalizer");
+      if (bands.some((gain, index) => gain !== previousEqualizer?.bands[index])) {
+        setEqualizerBands(bands);
+      }
+      if (preamp !== previousEqualizer?.preamp) setPreampGain(preamp);
+      if (enabled !== previousEqualizer?.enabled) setEqualizerEnabled(enabled);
+      break;
+    }
     case "player.equalizer.enabled":
       setEqualizerEnabled(value as boolean);
       break;
@@ -172,15 +204,23 @@ const applyConfigChange = (keyPath: string, value: unknown): void => {
 export const registerConfigIpc = (): void => {
   ipcMain.handle("config:get", (_event, keyPath: string) => store.get(keyPath as ConfigPath));
   ipcMain.handle("config:set", (_event, keyPath: string, value: unknown) => {
-    store.set(keyPath, value);
-    applyConfigChange(keyPath, value);
+    const previousEqualizer =
+      keyPath === "player.equalizer" ? store.get("player.equalizer") : undefined;
+    store.setAndFlush(keyPath, value);
+    try {
+      applyConfigChange(keyPath, value, previousEqualizer);
+    } catch (error) {
+      systemLog.error(`[config] 应用已保存的配置失败: ${keyPath}`, error);
+    }
   });
   ipcMain.handle("config:getAll", () => store.store);
   ipcMain.handle("config:reset", () => {
     if (getUpdateState().phase === "installing") throw new Error("安装启动中，无法重置配置");
     store.clear();
     pruneLocalLyricRepos();
+    syncVocalSettings();
     refreshPowerBlocker();
+    return store.store;
   });
 
   /** 替换整盘配置 */
@@ -188,7 +228,9 @@ export const registerConfigIpc = (): void => {
     if (getUpdateState().phase === "installing") throw new Error("安装启动中，无法替换配置");
     store.replaceAll(payload);
     pruneLocalLyricRepos();
+    syncVocalSettings();
     refreshPowerBlocker();
+    return store.store;
   });
 
   /** 备份 */

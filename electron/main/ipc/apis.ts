@@ -3,8 +3,8 @@
 import { ipcMain } from "electron";
 import { clearNeteaseCookies, mergeNeteaseCookies } from "@main/apis/netease";
 import { cookieToJson } from "@main/apis/netease/core/cookie";
-import { clearQQMusicCookies } from "@main/apis/qqmusic";
-import { clearKugouSession } from "@main/apis/kugou";
+import { clearQQMusicCookies, mergeQQMusicCookies } from "@main/apis/qqmusic";
+import { clearKugouSession, saveKugouLogin } from "@main/apis/kugou";
 import { openNeteaseLoginWindow } from "@main/window/login";
 import { openNeteasePodcastManager } from "@main/window/neteasePodcastManager";
 import { coreLog } from "@main/utils/logger";
@@ -44,11 +44,33 @@ export const registerApisIpc = (): void => {
 
   /** 手动写入 cookie 登录 */
   ipcMain.handle("apis:setCookie", (_evt, platform: ApiPlatform, raw: string) => {
-    if (platform !== "netease") return { ok: false, error: "unsupported platform" };
     const parsed = cookieToJson(raw);
-    if (!parsed.MUSIC_U) return { ok: false, error: "missing MUSIC_U" };
-    mergeNeteaseCookies(parsed);
-    return { ok: true };
+    if (platform === "netease") {
+      if (!parsed.MUSIC_U) return { ok: false, error: "missing MUSIC_U" };
+      mergeNeteaseCookies(parsed);
+      return { ok: true };
+    }
+    if (platform === "qqmusic") {
+      if (
+        !parsed.uin &&
+        !parsed.wxuin &&
+        !parsed.p_uin &&
+        !parsed.qm_keyst &&
+        !parsed.qqmusic_key
+      ) {
+        return { ok: false, error: "missing uin or key" };
+      }
+      mergeQQMusicCookies(parsed);
+      return { ok: true };
+    }
+    if (platform === "kugou") {
+      if (!parsed.token || !parsed.userid) {
+        return { ok: false, error: "missing token or userid" };
+      }
+      saveKugouLogin(parsed);
+      return { ok: true };
+    }
+    return { ok: false, error: "unsupported platform" };
   });
 
   ipcMain.handle("apis:openPodcastManager", async (_event, userId: number) => {
