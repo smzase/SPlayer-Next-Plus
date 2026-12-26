@@ -111,6 +111,13 @@ const keepColumnsDuringSidebarHover = computed(
 const columnCount = computed(() =>
   keepColumnsDuringSidebarHover.value ? lockedColumnCount.value : targetColumnCount.value,
 );
+// 普通网格由浏览器直接排列，侧栏展开前锁定列数，避免尺寸回调改变网格高度
+const gridColumns = computed(() =>
+  sidebarHoverEnabled.value &&
+  (!sidebarHoverLayout?.collapsed.value || keepColumnsDuringSidebarHover.value)
+    ? `repeat(${lockedColumnCount.value}, minmax(0, 1fr))`
+    : `repeat(auto-fill, minmax(min(100%, ${props.minSize}px), 1fr))`,
+);
 const SIDEBAR_WIDTH_DELTA = 176;
 const SIDEBAR_TRANSITION_MS = 300;
 /**
@@ -313,7 +320,7 @@ const getRowKey = (row: Row): string => row.id;
     class="grid"
     :style="{
       padding: `${paddingTop}px ${paddingX}px ${paddingBottom}px`,
-      gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+      gridTemplateColumns: gridColumns,
       gap: `${gap}px`,
     }"
   >

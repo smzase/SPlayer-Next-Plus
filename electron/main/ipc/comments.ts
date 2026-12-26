@@ -3,6 +3,7 @@ import {
   addComment,
   deleteComment,
   getCommentSources,
+  getMusicCommentReplies,
   getComments,
   likeComment,
   replyComment,
@@ -17,6 +18,8 @@ import type {
   CommentReplyArgs,
   CommentResponse,
   MusicCommentItem,
+  MusicCommentRepliesQuery,
+  MusicCommentRepliesResponse,
 } from "@shared/types/comment";
 
 const mutate = async (
@@ -51,5 +54,17 @@ export const registerCommentsIpc = (): void => {
   ipcMain.handle("comments:like", (_evt, args: CommentLikeArgs) => mutate(() => likeComment(args)));
   ipcMain.handle("comments:delete", (_evt, args: CommentDeleteArgs) =>
     mutate(() => deleteComment(args)),
+  );
+
+  ipcMain.handle(
+    "comments:replies",
+    async (_evt, args: MusicCommentRepliesQuery): Promise<MusicCommentRepliesResponse> => {
+      try {
+        return { ok: true, data: await getMusicCommentReplies(args) };
+      } catch (err) {
+        coreLog.warn("[comments] replies failed:", err);
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    },
   );
 };

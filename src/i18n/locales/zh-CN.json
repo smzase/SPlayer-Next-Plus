@@ -180,16 +180,18 @@
     "unsubscribePartial": "已取消收藏 {success} 项，另有 {failed} 项操作失败"
   },
   "comments": {
+    "sort": {
+      "recommended": "综合推荐",
+      "hot": "热门优先",
+      "new": "最新评论"
+    },
     "name": "歌曲评论",
     "action": "评论",
     "title": "「{name}」的评论",
-    "hot": "热门评论",
-    "new": "最新评论",
     "loading": "评论加载中...",
     "empty": "暂无评论",
     "noSource": "没有可用的评论来源",
     "location": "来自{location}",
-    "page": "第 {page} / {total} 页",
     "writeUnavailable": "请先登录，并切换到网易云评论来源",
     "publishDone": "评论已发布",
     "replyDone": "回复已发布",
@@ -210,7 +212,13 @@
       "replyingTo": "正在回复 @{name}",
       "submit": "发布",
       "exitConfirm": "是否退出本次编辑？保留的评论草稿将在一天后自动清除。"
-    }
+    },
+    "loadingMore": "加载更多评论...",
+    "noMore": "已加载全部评论",
+    "expandReplies": "展开 {count} 条回复",
+    "loadMoreReplies": "加载更多回复",
+    "collapseReplies": "收起回复",
+    "voiceFailed": "语音评论播放失败"
   },
   "messages": {
     "title": "消息",

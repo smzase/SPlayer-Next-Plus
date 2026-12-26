@@ -46,6 +46,7 @@ import type {
   CommentLikeArgs,
   CommentQuery,
   CommentReplyArgs,
+  MusicCommentRepliesQuery,
 } from "@shared/types/comment";
 import type { AiModelSaveInput } from "@shared/types/ai";
 import type { DesktopLyricUnlockButtonBounds, TaskbarLyricLayoutEvent } from "@shared/types/window";
@@ -707,6 +708,7 @@ const api = {
   comments: {
     sources: () => ipcRenderer.invoke("comments:sources"),
     get: (args: CommentQuery) => ipcRenderer.invoke("comments:get", args),
+    replies: (args: MusicCommentRepliesQuery) => ipcRenderer.invoke("comments:replies", args),
     add: (args: CommentAddArgs) => ipcRenderer.invoke("comments:add", args),
     reply: (args: CommentReplyArgs) => ipcRenderer.invoke("comments:reply", args),
     like: (args: CommentLikeArgs) => ipcRenderer.invoke("comments:like", args),

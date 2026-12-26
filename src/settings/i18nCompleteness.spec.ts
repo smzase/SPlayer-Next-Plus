@@ -51,34 +51,35 @@ const collectItemKeys = (item: SettingItem, output: string[]): void => {
   for (const child of item.children ?? []) collectItemKeys(child, output);
 };
 
+const globals = globalThis as Record<string, unknown>;
+for (const key of [
+  "__APP_VERSION__",
+  "__APP_REPO_NAME__",
+  "__APP_AUTHOR__",
+  "__COMMIT_HASH__",
+  "__COMMIT_DATE__",
+])
+  globals[key] = "";
+globals["__APP_AUTHOR_URL__"] = "https://github.com/SPlayer-Dev";
+globals["__APP_REPO_URL__"] = "https://github.com/SPlayer-Dev/SPlayer-Next";
+globals["__APP_HOMEPAGE__"] = "https://github.com/SPlayer-Dev/SPlayer-Next";
+Object.defineProperty(window, "api", {
+  configurable: true,
+  value: {
+    system: {
+      platform: "win32",
+      installType: "portable",
+      osInfo: {},
+    },
+  },
+});
+const { settingsSchema } = await import("./schema");
+
 describe("设置翻译完整性", () => {
   it.each(["horizontal", "vertical"])(
     "桌面歌词方向为 %s 时设置文案均有中英文翻译",
-    async (orientation) => {
+    (orientation) => {
       desktopLyric.orientation = orientation;
-      const globals = globalThis as Record<string, unknown>;
-      for (const key of [
-        "__APP_VERSION__",
-        "__APP_REPO_NAME__",
-        "__APP_AUTHOR__",
-        "__COMMIT_HASH__",
-        "__COMMIT_DATE__",
-      ])
-        globals[key] = "";
-      globals["__APP_AUTHOR_URL__"] = "https://github.com/SPlayer-Dev";
-      globals["__APP_REPO_URL__"] = "https://github.com/SPlayer-Dev/SPlayer-Next";
-      globals["__APP_HOMEPAGE__"] = "https://github.com/SPlayer-Dev/SPlayer-Next";
-      Object.defineProperty(window, "api", {
-        configurable: true,
-        value: {
-          system: {
-            platform: "win32",
-            installType: "portable",
-            osInfo: {},
-          },
-        },
-      });
-      const { settingsSchema } = await import("./schema");
       const keys = ["settings.title", "settings.subtitle"];
       for (const category of settingsSchema) {
         keys.push(`settings.group.${category.id}`);

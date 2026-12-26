@@ -14,12 +14,15 @@ import type {
   CommentTarget,
   MusicCommentItem,
   MusicCommentPage,
+  MusicCommentRepliesPage,
+  MusicCommentRepliesQuery,
 } from "@shared/types/comment";
 import type { MusicSearchCandidate } from "@shared/types/plugin";
 import type { Track } from "@shared/types/player";
 import {
   buildCommentSources,
   normalizeNeteaseCommentPage,
+  normalizeNeteaseCommentReplies,
   normalizeNeteaseMutationComment,
 } from "./data";
 
@@ -158,20 +161,42 @@ const callCommentMutation = async (
   throw new Error(body?.message ?? body?.msg ?? `netease ${code}`);
 };
 
-const getNeteaseComments = async (args: CommentQuery): Promise<MusicCommentPage> => {
-  const resource = await resolveNeteaseResource(args.target);
-  if (!resource) return { list: [], total: 0, page: args.page, limit: args.limit };
-
-  const apiName = args.type === "hot" ? "comment_hot" : "comment_music";
-  const { body } = await callNetease(apiName, {
-    id: resource.id,
-    type: NETEASE_RESOURCE_TYPES[args.target.kind],
-    limit: args.limit,
-    offset: (args.page - 1) * args.limit,
-  });
-  return normalizeNeteaseCommentPage(body, args.type, args.page, args.limit);
+/**
+ * 检查网易云评论接口的业务状态
+ * @param body - 评论服务响应
+ */
+const checkCommentResponse = (body: { code: number; message?: string; msg?: string }): void => {
+  if (body.code !== 200) {
+    throw new Error(body.message || body.msg || `NCM 评论请求失败 (${body.code})`);
+  }
 };
 
+/**
+ * 按资源类型和排序方式读取网易云评论
+ * @param args - 评论目标、排序与分页参数
+ * @returns 与当前资源匹配的评论页
+ */
+const getNeteaseComments = async (args: CommentQuery): Promise<MusicCommentPage> => {
+  const resource = await resolveNeteaseResource(args.target);
+  if (!resource) return { list: [], total: 0, page: args.page, limit: args.limit, hasMore: false };
+  const { body } = await callNetease("comment_music", {
+    id: resource.id,
+    type: NETEASE_RESOURCE_TYPES[args.target.kind],
+    sortType: args.sort === "new" ? 3 : args.sort === "hot" ? 2 : 1,
+    pageNo: args.page,
+    pageSize: args.limit,
+    cursor: args.cursor || "-1",
+  });
+  checkCommentResponse(body);
+  return normalizeNeteaseCommentPage(body, resource.threadId, args.page, args.limit);
+};
+
+/**
+ * 将插件支持的热门或最新排序映射到资源评论列表
+ * @param parsed - 插件及音源标识
+ * @param args - 评论目标、排序与分页参数
+ * @returns 插件的歌曲评论页
+ */
 const getPluginComments = async (
   parsed: ParsedPluginSource,
   args: CommentQuery,
@@ -182,13 +207,17 @@ const getPluginComments = async (
   try {
     const musicInfo = await findPluginMatch(rt, parsed.source, args.target.track);
     if (!musicInfo) return { list: [], total: 0, page: args.page, limit: args.limit };
-    return await callMusicComment(rt, {
+    const result = await callMusicComment(rt, {
       source: parsed.source,
       musicInfo,
-      type: args.type,
+      type: args.sort === "new" ? "new" : "hot",
       page: args.page,
       limit: args.limit,
     });
+    return {
+      ...result,
+      hasMore: result.list.length >= args.limit && args.page * args.limit < result.total,
+    };
   } catch (err) {
     pluginLog.warn(
       "matchComment failed",
@@ -267,4 +296,33 @@ export const deleteComment = async (args: CommentDeleteArgs): Promise<void> => {
     thread_id: resource.threadId,
     comment_id: args.commentId,
   });
+};
+
+/**
+ * 按原资源线程读取楼中楼，非网易云来源沿用插件提供的内嵌回复
+ * @param args - 评论目标、父评论及分页游标
+ * @returns 当前页回复和下一页时间游标
+ */
+export const getMusicCommentReplies = async (
+  args: MusicCommentRepliesQuery,
+): Promise<MusicCommentRepliesPage> => {
+  if (args.sourceId !== NETEASE_SOURCE_ID || !args.commentId)
+    return { list: [], total: 0, hasMore: false };
+  const type = NETEASE_RESOURCE_TYPES[args.target.kind];
+  const threadResourceId = args.threadId?.startsWith(type) ? args.threadId.slice(type.length) : "";
+  const id = /^\d+$/.test(threadResourceId)
+    ? threadResourceId
+    : (await resolveNeteaseResource(args.target))?.id;
+  if (!id) return { list: [], total: 0, hasMore: false };
+  const limit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(Number(args.limit) || DEFAULT_LIMIT)));
+  const cursorNum = Number(args.cursor);
+  const { body } = await callNetease("comment_floor", {
+    id,
+    type,
+    parentCommentId: args.commentId,
+    time: Number.isFinite(cursorNum) && cursorNum > 0 ? cursorNum : -1,
+    limit,
+  });
+  checkCommentResponse(body);
+  return normalizeNeteaseCommentReplies(body);
 };

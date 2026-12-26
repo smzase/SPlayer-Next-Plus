@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildCommentSources,
   normalizeNeteaseCommentPage,
+  normalizeNeteaseCommentReplies,
   normalizeNeteaseMutationComment,
 } from "./data";
 
@@ -43,7 +44,7 @@ test("normalizeNeteaseCommentPage maps hot and latest Netease comments to the sh
         },
       ],
     },
-    "hot",
+    "R_SO_4_1",
     2,
     20,
   );
@@ -70,6 +71,51 @@ test("normalizeNeteaseCommentPage maps hot and latest Netease comments to the sh
       },
     ],
   });
+});
+
+test("歌单语音评论保留主创标识、点赞状态和回复游标，过滤其他资源", () => {
+  const comment = {
+    commentId: 100,
+    threadId: "A_PL_0_123",
+    liked: true,
+    tag: { extDatas: [{ type: 4, text: "主创说" }] },
+    contentResource: { resourceType: 1014, url: "http://example.com/voice", duration: 3 },
+    voiceExt: { asrText: "语音转写" },
+    showFloorComment: { replyCount: 3, comments: [{ commentId: 101, content: "楼中楼" }] },
+  };
+  const page = normalizeNeteaseCommentPage(
+    {
+      data: {
+        comments: [comment, { ...comment, threadId: "R_SO_4_123" }],
+        hasMore: true,
+        cursor: "next",
+        totalCount: 8,
+      },
+    },
+    comment.threadId,
+    1,
+    2,
+  );
+  assert.equal(page.list.length, 1);
+  assert.equal(page.nextCursor, "next");
+  assert.equal(page.list[0].liked, true);
+  assert.equal(page.list[0].isCreator, true);
+  assert.deepEqual(page.list[0].badges, ["主创说"]);
+  assert.equal(page.list[0].hasMoreReply, true);
+  assert.deepEqual(page.list[0].voice, {
+    url: "https://example.com/voice",
+    duration: 3000,
+    transcript: "语音转写",
+  });
+  const replies = normalizeNeteaseCommentReplies({
+    data: {
+      comments: comment.showFloorComment.comments,
+      hasMore: true,
+      time: 456,
+    },
+  });
+  assert.equal(replies.nextCursor, "456");
+  assert.deepEqual(replies.list, page.list[0].reply);
 });
 
 test("buildCommentSources includes builtin Netease and plugin sources with search and comment actions", () => {
@@ -102,6 +148,13 @@ test("buildCommentSources includes builtin Netease and plugin sources with searc
     [
       { id: "builtin:netease", name: "NCM", kind: "builtin" },
       { id: "plugin:plugin-a:tx", name: "QQ", kind: "plugin" },
+    ],
+  );
+  assert.deepEqual(
+    sources.map((source) => source.sorts),
+    [
+      ["recommended", "hot", "new"],
+      ["hot", "new"],
     ],
   );
 });

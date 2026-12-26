@@ -180,16 +180,18 @@
     "unsubscribePartial": "Removed {success} items; {failed} items failed"
   },
   "comments": {
+    "sort": {
+      "recommended": "Recommended",
+      "hot": "Most popular",
+      "new": "Newest first"
+    },
     "name": "Song Comments",
     "action": "Comments",
     "title": "Comments for \"{name}\"",
-    "hot": "Top Comments",
-    "new": "Latest Comments",
     "loading": "Loading comments...",
     "empty": "No comments yet",
     "noSource": "No comment source available",
     "location": "From {location}",
-    "page": "Page {page} / {total}",
     "writeUnavailable": "Sign in and switch to the NetEase comment source first",
     "publishDone": "Comment posted",
     "replyDone": "Reply posted",
@@ -210,7 +212,13 @@
       "replyingTo": "Replying to @{name}",
       "submit": "Post",
       "exitConfirm": "Exit this editor? Kept comment drafts are removed automatically after one day."
-    }
+    },
+    "loadingMore": "Loading more comments...",
+    "noMore": "All comments loaded",
+    "expandReplies": "View {count} replies",
+    "loadMoreReplies": "Load more replies",
+    "collapseReplies": "Hide replies",
+    "voiceFailed": "Failed to play voice comment"
   },
   "messages": {
     "title": "Messages",

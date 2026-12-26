@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Query } from "../core/option";
 import type { RequestFn } from "../core/types";
-import commentHot from "./comment_hot";
+import commentFloor from "./comment_floor";
 import commentMusic from "./comment_music";
 
 describe("网易云资源评论", () => {
@@ -11,13 +11,13 @@ describe("网易云资源评论", () => {
     await commentMusic({ id: "1" } satisfies Query, request as unknown as RequestFn);
 
     expect(request).toHaveBeenCalledWith(
-      "/api/v1/resource/comments/R_SO_4_1",
-      expect.any(Object),
+      "/api/v2/resource/comments",
+      { threadId: "R_SO_4_1", sortType: 1, pageNo: 1, pageSize: 20, cursor: "-1", showInner: true },
       expect.any(Object),
     );
   });
 
-  it("按资源前缀请求歌单或专辑评论", async () => {
+  it("按资源前缀请求歌单、专辑和播客评论", async () => {
     const request = vi.fn().mockResolvedValue({ status: 200, body: {}, cookie: [] });
 
     await commentMusic(
@@ -33,18 +33,45 @@ describe("网易云资源评论", () => {
       request as unknown as RequestFn,
     );
 
-    expect(request.mock.calls.map(([url]) => url)).toEqual([
-      "/api/v1/resource/comments/A_PL_0_2",
-      "/api/v1/resource/comments/R_AL_3_3",
-      "/api/v1/resource/comments/A_DJ_1_4",
+    expect(request.mock.calls.map(([, data]) => data.threadId)).toEqual([
+      "A_PL_0_2",
+      "R_AL_3_3",
+      "A_DJ_1_4",
     ]);
   });
 
-  it("热门评论沿用对应的资源前缀", async () => {
+  it("推荐首屏返回热门游标时按热门排序续页", async () => {
+    const request = vi.fn().mockResolvedValue({ status: 200, body: {}, cookie: [] });
+    await commentMusic(
+      { id: "4", type: "A_PL_0_", sortType: 1, pageNo: 2, cursor: "normalHot#20" },
+      request,
+    );
+    expect(request.mock.calls[0]?.[1]).toMatchObject({
+      threadId: "A_PL_0_4",
+      sortType: 2,
+      pageNo: 2,
+      cursor: "normalHot#20",
+    });
+  });
+
+  it("热门评论和楼中楼沿用相同的歌单前缀，各自使用对应的游标", async () => {
     const request = vi.fn().mockResolvedValue({ status: 200, body: {}, cookie: [] });
 
-    await commentHot({ id: "4", type: "A_PL_0_" } satisfies Query, request as unknown as RequestFn);
+    const target = { id: "4", type: "A_PL_0_" };
+    await commentMusic({ ...target, sortType: 2, pageNo: 2, cursor: "next" }, request);
+    await commentFloor({ ...target, parentCommentId: "123", time: 456, limit: 5 }, request);
 
-    expect(request.mock.calls[0]?.[0]).toBe("/api/v1/resource/hotcomments/A_PL_0_4");
+    expect(request.mock.calls[0]?.[1]).toMatchObject({
+      threadId: "A_PL_0_4",
+      sortType: 2,
+      pageNo: 2,
+      cursor: "next",
+    });
+    expect(request.mock.calls[1]?.[1]).toEqual({
+      threadId: "A_PL_0_4",
+      parentCommentId: "123",
+      time: 456,
+      limit: 5,
+    });
   });
 });
