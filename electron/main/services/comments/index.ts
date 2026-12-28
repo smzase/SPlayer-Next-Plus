@@ -180,16 +180,24 @@ const checkCommentResponse = (body: { code: number; message?: string; msg?: stri
 const getNeteaseComments = async (args: CommentQuery): Promise<MusicCommentPage> => {
   const resource = await resolveNeteaseResource(args.target);
   if (!resource) return { list: [], total: 0, page: args.page, limit: args.limit, hasMore: false };
+  // 推荐页的游标可能是偏移量或时间戳，续页必须同时还原服务端选定的排序
+  const recommended = args.sort === "recommended";
+  const continuation = recommended && args.page > 1 ? /^(\d+):(.+)$/.exec(args.cursor ?? "") : null;
+  const sortType = args.sort === "new" ? 3 : args.sort === "hot" ? 2 : undefined;
   const { body } = await callNetease("comment_music", {
     id: resource.id,
     type: NETEASE_RESOURCE_TYPES[args.target.kind],
-    sortType: args.sort === "new" ? 3 : args.sort === "hot" ? 2 : 1,
+    sortType: continuation ? Number(continuation[1]) : sortType,
     pageNo: args.page,
     pageSize: args.limit,
-    cursor: args.cursor || "-1",
+    cursor: continuation?.[2] ?? args.cursor ?? "-1",
   });
   checkCommentResponse(body);
   const page = normalizeNeteaseCommentPage(body, resource.threadId, args.page, args.limit);
+  const nextSort = body.data?.sortType ?? continuation?.[1];
+  if (recommended && page.nextCursor && nextSort) {
+    page.nextCursor = `${nextSort}:${page.nextCursor}`;
+  }
   const commentId = args.focusCommentId;
   if (!commentId || args.page !== 1) return page;
 

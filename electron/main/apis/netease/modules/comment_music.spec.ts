@@ -5,14 +5,14 @@ import commentFloor from "./comment_floor";
 import commentMusic from "./comment_music";
 
 describe("网易云资源评论", () => {
-  it("默认请求歌曲评论", async () => {
+  it("歌曲评论首页由服务端选择推荐排序", async () => {
     const request = vi.fn().mockResolvedValue({ status: 200, body: {}, cookie: [] });
 
     await commentMusic({ id: "1" } satisfies Query, request as unknown as RequestFn);
 
     expect(request).toHaveBeenCalledWith(
       "/api/v2/resource/comments",
-      { threadId: "R_SO_4_1", sortType: 1, pageNo: 1, pageSize: 20, cursor: "-1", showInner: true },
+      { threadId: "R_SO_4_1", sortType: 0, pageNo: 1, pageSize: 20, cursor: "-1", showInner: true },
       expect.any(Object),
     );
   });

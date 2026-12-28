@@ -4,7 +4,7 @@
  * params:
  * - id        资源 ID
  * - type      资源前缀，默认 R_SO_4_（歌曲）
- * - sortType  排序方式：1 推荐（置顶主创说） / 2 热度 / 3 时间，默认 1
+ * - sortType  排序方式：0 服务端选择推荐排序 / 1 或 99 推荐 / 2 热度 / 3 时间
  * - pageNo    页码，默认 1
  * - pageSize  每页数量，默认 20
  * - cursor    下一页游标，首页为 "-1"
@@ -23,7 +23,8 @@ const comment_music: NeteaseModule = (query, request) => {
   const prefix = typeof query.type === "string" && query.type ? query.type : "R_SO_4_";
   const pageNo = Math.max(1, Number(query.pageNo ?? query.page ?? 1) || 1);
   const pageSize = Math.max(1, Number(query.pageSize ?? query.limit ?? 20) || 20);
-  const requestedSort = Number(query.sortType ?? 1) || 1;
+  // 推荐首页由服务端按资源选择排序，固定传 1 会使仅支持 99 的歌曲报错 16001
+  const requestedSort = Number(query.sortType) || (pageNo === 1 ? 0 : 1);
   const cursor = query.cursor ? String(query.cursor) : "-1";
   // 部分资源的推荐首屏会转入热门列表，续页必须使用游标对应的排序
   const sortType = requestedSort === 1 && cursor.startsWith("normalHot#") ? 2 : requestedSort;

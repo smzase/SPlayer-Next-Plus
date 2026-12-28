@@ -103,7 +103,7 @@ const { open, pending } = useMessageNavigation(() => emit("navigate"));
           {{ item.detail }}
         </p>
         <MessageResourceCard
-          v-if="item.resource"
+          v-if="item.kind !== 'commentReply' && item.resource"
           class="relative w-full"
           :resource="item.resource"
           :pending="pending"

@@ -142,7 +142,7 @@ describe("网易云消息格式化", () => {
     expect(item.text).toBe("");
   });
 
-  it("评论正文定位楼中楼，卡片单独打开被评论的资源", () => {
+  it("评论和点赞通知定位同一条楼中楼，保留所属资源信息", () => {
     const comment = {
       commentId: 987,
       parentCommentId: 765,
