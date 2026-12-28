@@ -71,6 +71,10 @@ const virtualListRef = ref<SVirtualListExposed | null>(null);
 const floorReplies = reactive<Record<string, FloorReplyState>>({});
 
 const [DefineVoice, CommentVoice] = createReusableTemplate<{ item: MusicCommentItem }>();
+const [DefineReplyButton, CommentReplyButton] = createReusableTemplate<{
+  item: MusicCommentItem;
+  size: "small" | "tiny";
+}>();
 const total = ref(0);
 const draggingVoice = ref<{ id: string; timeMs: number } | null>(null);
 
@@ -745,6 +749,20 @@ onBeforeUnmount(resetList);
 </script>
 
 <template>
+  <DefineReplyButton v-slot="{ item, size }">
+    <SButton
+      variant="ghost"
+      circle
+      class="shrink-0"
+      :size="size"
+      :disabled="!writable || item.id.startsWith('local-')"
+      :title="writable ? t('comments.actions.reply') : t('comments.writeUnavailable')"
+      :aria-label="t('comments.editor.replyTitle', { name: item.userName })"
+      @click="openEditor(item)"
+    >
+      <template #icon><IconLucideReply /></template>
+    </SButton>
+  </DefineReplyButton>
   <DefineVoice v-slot="{ item }">
     <template v-if="item.voice">
       <div
@@ -970,20 +988,7 @@ onBeforeUnmount(resetList);
                           >
                             <template #icon><IconLucideThumbsUp /></template>
                           </SButton>
-                          <SButton
-                            variant="ghost"
-                            circle
-                            size="small"
-                            :disabled="!writable || item.id.startsWith('local-')"
-                            :title="
-                              writable
-                                ? t('comments.actions.reply')
-                                : t('comments.writeUnavailable')
-                            "
-                            @click="openEditor(item)"
-                          >
-                            <template #icon><IconLucideReply /></template>
-                          </SButton>
+                          <CommentReplyButton :item="item" size="small" />
                           <SButton
                             v-if="writable && isOwn(item) && !item.id.startsWith('local-')"
                             variant="ghost"
@@ -1030,30 +1035,36 @@ onBeforeUnmount(resetList);
                         v-if="item.reply?.length && !floorReplies[item.id]?.expanded"
                         class="mt-2 rounded-md bg-on-surface/5 px-3 py-2"
                       >
-                        <ExpandableCommentContent
+                        <div
                           v-for="reply in item.reply"
                           :key="reply.id"
-                          :content-key="reply.text"
-                          :line-height="20"
-                          compact
+                          class="flex items-start gap-1.5"
                         >
-                          <div class="text-xs leading-5 text-on-surface-variant">
-                            <button
-                              type="button"
-                              class="cursor-pointer border-0 bg-transparent p-0 font-medium text-on-surface transition-colors hover:text-primary"
-                              @click="openUser(reply.userId)"
-                            >
-                              {{ reply.userName }}：
-                            </button>
-                            <FollowRichText
-                              v-if="reply.text"
-                              class="m-0 inline text-xs leading-5 text-on-surface-variant"
-                              :text="reply.text"
-                              @navigate="status.commentsOpen = false"
-                            />
-                            <CommentVoice v-if="reply.voice" :item="reply" />
-                          </div>
-                        </ExpandableCommentContent>
+                          <ExpandableCommentContent
+                            class="flex-1"
+                            :content-key="reply.text"
+                            :line-height="20"
+                            compact
+                          >
+                            <div class="text-xs leading-5 text-on-surface-variant">
+                              <button
+                                type="button"
+                                class="cursor-pointer border-0 bg-transparent p-0 font-medium text-on-surface transition-colors hover:text-primary"
+                                @click="openUser(reply.userId)"
+                              >
+                                {{ reply.userName }}：
+                              </button>
+                              <FollowRichText
+                                v-if="reply.text"
+                                class="m-0 inline text-xs leading-5 text-on-surface-variant"
+                                :text="reply.text"
+                                @navigate="status.commentsOpen = false"
+                              />
+                              <CommentVoice v-if="reply.voice" :item="reply" />
+                            </div>
+                          </ExpandableCommentContent>
+                          <CommentReplyButton :item="reply" size="tiny" />
+                        </div>
                       </div>
                       <div v-if="canExpandReplies(item)" class="mt-2">
                         <SButton
@@ -1113,13 +1124,16 @@ onBeforeUnmount(resetList);
                                   <span v-if="reply.time" class="shrink-0 text-on-surface-variant">
                                     {{ formatDate(reply.time) }}
                                   </span>
-                                  <span
-                                    v-if="reply.likedCount"
-                                    class="ml-auto flex shrink-0 items-center gap-1 tabular-nums text-on-surface-variant"
-                                  >
-                                    <IconLucideThumbsUp class="size-3" />
-                                    {{ reply.likedCount }}
-                                  </span>
+                                  <div class="ml-auto flex shrink-0 items-center gap-1.5">
+                                    <span
+                                      v-if="reply.likedCount"
+                                      class="flex items-center gap-1 tabular-nums text-on-surface-variant"
+                                    >
+                                      <IconLucideThumbsUp class="size-3" />
+                                      {{ reply.likedCount }}
+                                    </span>
+                                    <CommentReplyButton :item="reply" size="tiny" />
+                                  </div>
                                 </div>
                                 <p
                                   v-if="reply.text"
