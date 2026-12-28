@@ -5,23 +5,20 @@ import {
   sendPrivateImage,
   sendPrivateText,
 } from "@/apis/message/netease";
-import { songsByIds } from "@/apis/song/netease";
+import { useMessageNavigation } from "./useMessageNavigation";
 import type { DropdownMenuItem } from "@/components/ui/SDropdownMenu.vue";
 import { toast } from "@/composables/useToast";
 import SEmojiPicker from "@/components/ui/SEmojiPicker.vue";
 import SImagePreviewDialog from "@/components/ui/SImagePreviewDialog.vue";
-import * as player from "@/core/player";
 import { useMessageStore } from "@/stores/message";
 import type {
   MessageImage,
-  MessageResource,
   MessageSendShortcut,
   MessageUser,
   PrivateChatMessage,
 } from "@/types/message";
 import { formatMessageTime } from "@/utils/format/message-time";
 import { splitMessageLinks } from "@/utils/format/message-links";
-import { navigateToAlbum, navigateToPlaylist } from "@/utils/navigate";
 import { openExternal } from "@/utils/url";
 
 const props = defineProps<{
@@ -43,7 +40,7 @@ const loadingMore = ref(false);
 const refreshing = ref(false);
 const sending = ref(false);
 const messageActionId = ref("");
-const resourceActionKey = ref("");
+const { open: openMessageResource, pending } = useMessageNavigation(() => emit("navigate"));
 const error = ref("");
 const draft = ref("");
 const more = ref(false);
@@ -322,7 +319,7 @@ const refreshConversation = async (): Promise<void> => {
           item.id === current.id &&
           item.text === current.text &&
           item.image?.url === current.image?.url &&
-          item.resource?.title === current.resource?.title
+          JSON.stringify(item.resource) === JSON.stringify(current.resource)
         );
       });
     if (unchanged) return;
@@ -402,41 +399,6 @@ const handleComposerKeydown = (event: KeyboardEvent): void => {
   if (!shouldSend) return;
   event.preventDefault();
   void send();
-};
-
-/**
- * 打开私信资源卡片
- * @param resource - 私信中的网易云资源摘要
- */
-const openMessageResource = async (resource: MessageResource): Promise<void> => {
-  if (!resource.kind || !resource.id) return;
-  if (resource.kind === "album") {
-    navigateToAlbum(resource.title, { source: "netease", albumId: resource.id });
-    emit("navigate");
-    return;
-  }
-  if (resource.kind === "playlist") {
-    navigateToPlaylist(resource.id, { source: "netease", name: resource.title });
-    emit("navigate");
-    return;
-  }
-
-  const actionKey = `${resource.kind}:${resource.id}`;
-  if (resourceActionKey.value) return;
-  resourceActionKey.value = actionKey;
-  try {
-    const tracks = await songsByIds([resource.id]);
-    const track = tracks.find((item) => item.id === resource.id) ?? tracks[0];
-    if (!track) {
-      toast.error(t("messages.resourceUnavailable"));
-      return;
-    }
-    await player.playNow(track);
-  } catch (cause) {
-    toast.error(cause instanceof Error ? cause.message : t("messages.resourceUnavailable"));
-  } finally {
-    if (resourceActionKey.value === actionKey) resourceActionKey.value = "";
-  }
 };
 
 /** 生成单条私信的右键菜单 */
@@ -648,45 +610,13 @@ onBeforeUnmount(() => {
                   >
                     {{ t("messages.unsupportedMessage") }}
                   </p>
-                  <button
+                  <MessageResourceCard
                     v-if="item.resource"
-                    type="button"
-                    :disabled="
-                      !item.resource.kind ||
-                      !item.resource.id ||
-                      (item.resource.kind === 'song' && !!resourceActionKey)
-                    "
-                    :class="[
-                      'mt-2 flex w-56 max-w-full items-center gap-2 rounded-lg border-0 bg-surface/65 p-2 text-left text-on-surface outline-none',
-                      item.resource.kind && item.resource.id
-                        ? 'cursor-pointer transition-colors hover:bg-on-surface/10 focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-wait'
-                        : 'cursor-default',
-                    ]"
-                    @click.stop="openMessageResource(item.resource)"
-                  >
-                    <img
-                      v-if="item.resource.imageUrl"
-                      :src="item.resource.imageUrl"
-                      alt=""
-                      class="size-11 shrink-0 rounded-md object-cover"
-                      decoding="async"
-                      referrerpolicy="no-referrer"
-                    />
-                    <IconLucideMusic2 v-else class="mx-2 size-5 shrink-0 text-primary/70" />
-                    <div class="min-w-0 flex-1">
-                      <div class="truncate text-sm font-medium">{{ item.resource.title }}</div>
-                      <div
-                        v-if="item.resource.subtitle"
-                        class="mt-0.5 truncate text-xs text-on-surface-variant"
-                      >
-                        {{ item.resource.subtitle }}
-                      </div>
-                    </div>
-                    <SLoading
-                      v-if="resourceActionKey === `${item.resource.kind}:${item.resource.id}`"
-                      class="size-4 shrink-0 text-primary"
-                    />
-                  </button>
+                    class="w-60"
+                    :resource="item.resource"
+                    :pending="pending"
+                    @open="openMessageResource"
+                  />
                 </div>
                 <div
                   class="mt-0.5 px-1 text-[11px] leading-4 tabular-nums text-on-surface-variant/45"

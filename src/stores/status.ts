@@ -44,7 +44,7 @@ export const useStatusStore = defineStore(
     /** 评论弹窗状态 */
     const commentsOpen = ref(false);
     /** 评论弹窗当前目标 */
-    const commentsTarget = shallowRef<CommentTarget | null>(null);
+    const commentsTarget = shallowRef<(CommentTarget & { focusCommentId?: string }) | null>(null);
     /** 评论弹窗当前歌曲 */
     const commentsTrack = shallowRef<Track | null>(null);
     /** 音频输出信息弹窗状态 */
@@ -143,12 +143,17 @@ export const useStatusStore = defineStore(
     /** 当前队列项对应的播放来源上下文 */
     const currentPlaybackContext = computed(() => queue.getQueueItem(playIndex.value)?.context);
 
-    /** 打开指定歌曲或播客节目评论 */
-    const showComments = (track: Track): void => {
+    /**
+     * 打开指定歌曲或播客节目评论
+     * @param track - 当前资源
+     * @param focusCommentId - 从消息进入时需要定位的评论
+     */
+    const showComments = (track: Track, focusCommentId?: string): void => {
       if (track.source === "netease" && track.extId) {
         commentsTarget.value = {
           kind: "radio",
           id: track.extId,
+          focusCommentId,
           title: track.title,
           source: track.source,
         };
@@ -158,6 +163,7 @@ export const useStatusStore = defineStore(
       commentsTarget.value = {
         kind: "song",
         id: track.id,
+        focusCommentId,
         title: track.title,
         source: track.source,
         track,
@@ -165,9 +171,16 @@ export const useStatusStore = defineStore(
       commentsOpen.value = true;
     };
 
-    /** 打开指定歌单或专辑评论 */
-    const showCollectionComments = (target: CollectionCommentTarget): void => {
-      commentsTarget.value = target;
+    /**
+     * 打开歌单、专辑或节目评论
+     * @param target - 当前资源
+     * @param focusCommentId - 从消息进入时需要定位的评论
+     */
+    const showCollectionComments = (
+      target: CollectionCommentTarget,
+      focusCommentId?: string,
+    ): void => {
+      commentsTarget.value = { ...target, focusCommentId };
       commentsOpen.value = true;
     };
 

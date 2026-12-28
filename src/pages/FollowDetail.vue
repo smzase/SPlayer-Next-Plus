@@ -3,6 +3,7 @@ import type { FollowComment, FollowPost } from "@/types/follow";
 import {
   addFollowComment,
   deleteFollowPost,
+  fetchFollowCommentDetail,
   fetchFollowComments,
   fetchFollowPost,
 } from "@/apis/follow/netease";
@@ -32,40 +33,84 @@ let requestToken = 0;
 const currentUserId = computed(() => userStore.profile?.userId ?? 0);
 const postId = computed(() => String(route.params.id ?? ""));
 const postUserId = computed(() => Number(route.params.uid));
+const focusId = computed(() => String(route.query.commentId ?? ""));
+const commentList = ref<HTMLElement | null>(null);
+let extraCommentId = "";
 
+/**
+ * 加载笔记评论，单独补入的定位评论不占用服务端分页偏移
+ * @param append - 是否追加下一页
+ */
 const loadComments = async (append = false): Promise<void> => {
   if (!post.value || commentsLoading.value) return;
+  const token = requestToken;
+  const threadId = post.value.threadId;
   commentsLoading.value = true;
   try {
-    const page = await fetchFollowComments(post.value.threadId, append ? comments.value.length : 0);
-    comments.value = append ? [...comments.value, ...page.items] : page.items;
+    const extra = extraCommentId && comments.value.some((item) => item.id === extraCommentId);
+    const offset = comments.value.length - (extra ? 1 : 0);
+    const page = await fetchFollowComments(threadId, append ? offset : 0);
+    if (token !== requestToken) return;
+    const id = focusId.value;
+    if (!append && id && !page.items.some((item) => item.id === id)) {
+      const focused = await fetchFollowCommentDetail(threadId, id).catch(() => undefined);
+      if (token !== requestToken) return;
+      if (focused) {
+        extraCommentId = id;
+        page.items.unshift(focused);
+      } else toast.warning(t("messages.commentUnavailable"));
+    } else if (page.items.some((item) => item.id === extraCommentId)) {
+      extraCommentId = "";
+    }
+    if (append) {
+      const seen = new Set(comments.value.map((item) => item.id));
+      comments.value = [...comments.value, ...page.items.filter((item) => !seen.has(item.id))];
+    } else {
+      comments.value = page.items;
+    }
     commentsMore.value = page.more;
   } catch (cause) {
-    toast.error(cause instanceof Error ? cause.message : String(cause));
+    if (token === requestToken) toast.error(cause instanceof Error ? cause.message : String(cause));
   } finally {
-    commentsLoading.value = false;
+    if (token === requestToken) commentsLoading.value = false;
   }
 };
 
+/** 打开笔记并在评论列表渲染完成后定位消息所指的评论 */
 const load = async (): Promise<void> => {
-  if (!postId.value || !postUserId.value || !currentUserId.value) return;
   const token = ++requestToken;
+  if (route.name !== "follow-detail" || !postId.value || !postUserId.value || !currentUserId.value)
+    return;
   loading.value = true;
   error.value = "";
   comments.value = [];
+  extraCommentId = "";
+  commentsLoading.value = false;
+  commentsMore.value = false;
+  replyTarget.value = null;
   try {
-    post.value = await fetchFollowPost(postId.value, postUserId.value, currentUserId.value);
+    const detail = await fetchFollowPost(postId.value, postUserId.value, currentUserId.value);
     if (token !== requestToken) return;
+    post.value = detail;
     await loadComments();
   } catch (cause) {
     if (token === requestToken)
       error.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
-    if (token === requestToken) loading.value = false;
+    if (token === requestToken) {
+      loading.value = false;
+      await nextTick();
+      if (focusId.value && token === requestToken) {
+        commentList.value?.querySelector("[data-focused]")?.scrollIntoView({ block: "center" });
+      }
+    }
   }
 };
 
-watch([postId, postUserId, currentUserId], () => void load(), { immediate: true });
+watch([postId, postUserId, currentUserId, focusId], () => void load(), { immediate: true });
+onBeforeUnmount(() => {
+  requestToken += 1;
+});
 
 const focusComment = (): void => {
   composerRef.value?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -253,10 +298,12 @@ const removePost = async (): Promise<void> => {
             >
               {{ t("follow.comment.empty") }}
             </div>
-            <div v-else class="mt-5 space-y-2">
+            <div v-else ref="commentList" class="mt-5 space-y-2">
               <FollowCommentCard
                 v-for="comment in comments"
                 :key="comment.id"
+                :data-focused="comment.id === focusId ? '' : undefined"
+                :class="comment.id === focusId && 'rounded-lg ring-2 ring-primary/50'"
                 :comment="comment"
                 :current-user-id="currentUserId"
                 :thread-id="post.threadId"

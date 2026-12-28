@@ -87,6 +87,7 @@ import lyric_new from "./lyric_new";
 import cloud_lyric_get from "./cloud_lyric_get";
 
 import comment_music from "./comment_music";
+import comment_detail from "./comment_detail";
 import comment_add from "./comment_add";
 import comment_reply from "./comment_reply";
 import comment_delete from "./comment_delete";
@@ -137,6 +138,7 @@ import artist_sub from "./artist_sub";
 import artist_sublist from "./artist_sublist";
 import dj_detail from "./dj_detail";
 import dj_program from "./dj_program";
+import dj_program_detail from "./dj_program_detail";
 import dj_program_search from "./dj_program_search";
 import dj_sub from "./dj_sub";
 import dj_sublist from "./dj_sublist";
@@ -222,6 +224,7 @@ export const modules: Record<string, NeteaseModule> = {
   cloud_lyric_get,
 
   comment_music,
+  comment_detail,
   comment_add,
   comment_reply,
   comment_delete,
@@ -272,6 +275,7 @@ export const modules: Record<string, NeteaseModule> = {
   artist_sublist,
   dj_detail,
   dj_program,
+  dj_program_detail,
   dj_program_search,
   dj_sub,
   dj_sublist,

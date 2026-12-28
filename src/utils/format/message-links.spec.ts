@@ -1,5 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { splitMessageLinks } from "./message-links";
+import { messageLinkTarget, splitMessageLinks } from "./message-links";
+
+describe("消息跳转地址", () => {
+  it("识别客户端资源、评论线程和网易云网页路由", () => {
+    expect(messageLinkTarget("orpheus://event?id=42&userId=18&commentId=77")).toEqual({
+      kind: "event",
+      id: "42",
+      userId: "18",
+      commentId: "77",
+    });
+    expect(messageLinkTarget("orpheus://comment?threadId=R_SO_4_123&commentId=456")).toEqual({
+      kind: "song",
+      id: "123",
+      commentId: "456",
+    });
+    expect(messageLinkTarget("https://music.163.com/#/album?id=123")).toEqual({
+      kind: "album",
+      id: "123",
+    });
+    expect(messageLinkTarget("https://y.music.163.com/m/playlist?id=42")).toEqual({
+      kind: "playlist",
+      id: "42",
+    });
+  });
+
+  it("忽略不支持的协议和无效参数，第三方网页只按外链处理", () => {
+    expect(
+      messageLinkTarget(
+        "javascript:alert(1)",
+        "file:///temp",
+        "orpheus://openurl?url=file%3A%2F%2Ftemp",
+      ),
+    ).toBeUndefined();
+    expect(messageLinkTarget("orpheus://song/0", "orpheus://album/abc")).toBeUndefined();
+    const url = "https://example.com/song?id=10";
+    expect(messageLinkTarget("orpheus://unsupported", url)).toEqual({ kind: "link", url });
+  });
+});
 
 describe("私信链接拆分", () => {
   it("识别正文中的 HTTPS 链接", () => {

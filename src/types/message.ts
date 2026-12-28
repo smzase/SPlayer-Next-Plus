@@ -11,16 +11,19 @@ export interface MessageUser {
   avatarUrl?: string;
 }
 
-/** 私信中的歌曲、专辑或歌单摘要 */
-export type MessageResourceKind = "song" | "album" | "playlist";
+/** 消息对应的站内资源或网页 */
+export type MessageTarget =
+  | { kind: "song" | "album" | "playlist" | "program"; id: string; commentId?: string }
+  | { kind: "event"; id: string; userId: string; commentId?: string }
+  | { kind: "artist" | "radio" | "user"; id: string }
+  | { kind: "link"; url: string };
 
-export interface MessageResource {
+/** 卡片可能只有展示信息，例如分享的资源已下架 */
+export type MessageResource = {
   title: string;
   subtitle?: string;
   imageUrl?: string;
-  kind?: MessageResourceKind;
-  id?: string;
-}
+} & (MessageTarget | { kind?: undefined });
 
 /** 私信中的图片内容 */
 export interface MessageImage {
@@ -68,7 +71,15 @@ export interface MessageDraft {
 export type ActivityMessageKind =
   | "commentReply"
   | "mention"
+  | "mentionComment"
   | "likedComment"
+  | "likedNote"
+  | "likedTopic"
+  | "likedProgram"
+  | "sharedProgram"
+  | "subscribedProgram"
+  | "subscribedRadio"
+  | "sharedPlaylist"
   | "subscribedPlaylist"
   | "notice";
 
@@ -77,9 +88,13 @@ export interface ActivityMessage {
   id: string;
   user?: MessageUser;
   kind: ActivityMessageKind;
+  /** 通用通知由服务端提供的动作文案 */
+  action?: string;
   text: string;
   detail?: string;
   time: number;
+  target?: MessageTarget;
+  imageUrl?: string;
   resource?: MessageResource;
 }
 

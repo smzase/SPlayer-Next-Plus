@@ -131,6 +131,7 @@ const NON_CACHEABLE: ReadonlySet<string> = new Set([
   "comment_delete",
   "comment_like",
   "comment_music",
+  "comment_detail",
   "comment_floor",
   "event_publish",
   "event_upload_image",

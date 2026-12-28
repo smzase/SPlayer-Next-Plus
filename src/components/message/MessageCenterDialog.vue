@@ -209,6 +209,7 @@ const loadPrivate = async (reset: boolean): Promise<void> => {
  * 加载评论、提及或通知列表
  * @param category - 消息分类
  * @param reset - 是否从第一页重新加载
+ * @returns 当前分类更新完成的任务
  */
 const loadActivity = async (category: ActivityCategory, reset: boolean): Promise<void> => {
   const currentUserId = user.profile?.userId;
@@ -229,7 +230,7 @@ const loadActivity = async (category: ActivityCategory, reset: boolean): Promise
         ? await fetchCommentMessages(currentUserId, reset ? -1 : cursors.comment, limit)
         : category === "mention"
           ? await fetchMentionMessages(reset ? 0 : current.length, limit)
-          : await fetchNoticeMessages(reset ? -1 : cursors.notice, limit);
+          : await fetchNoticeMessages(reset ? -1 : cursors.notice, limit, currentUserId);
     if (token !== requestTokens[category] || !props.open) return;
     activityItems.value = {
       ...activityItems.value,

@@ -92,14 +92,18 @@ export const fetchMentionMessages = async (
  * 获取点赞、歌单收藏等通知
  * @param lasttime - 时间游标
  * @param limit - 每页数量
+ * @param currentUserId - 收到通知的用户 ID
+ * @returns 含互动目标的通知页
  */
 export const fetchNoticeMessages = async (
   lasttime = -1,
   limit = MESSAGE_PAGE_SIZE,
+  currentUserId?: number,
 ): Promise<MessagePage<ActivityMessage>> =>
   normalizeActivityMessages(
     await neteaseApi.msg_notices({ lasttime, limit, timestamp: Date.now() }),
     "notice",
+    currentUserId,
   );
 
 /**

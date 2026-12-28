@@ -60,6 +60,7 @@ const sources = shallowRef<CommentSource[]>([]);
 const sourceId = ref("");
 const sortBySource = reactive(new Map<string, CommentSort>());
 const items = shallowRef<MusicCommentItem[]>([]);
+const focusedId = ref("");
 const currentPage = ref(0);
 const nextCursor = ref<string | undefined>(undefined);
 const hasMore = ref(false);
@@ -285,6 +286,7 @@ const resetList = (): void => {
   for (const key of Object.keys(floorReplies)) delete floorReplies[key];
   requestToken += 1;
   items.value = [];
+  focusedId.value = "";
   currentPage.value = 0;
   nextCursor.value = undefined;
   hasMore.value = false;
@@ -427,8 +429,9 @@ const handleExpandReplies = (item: MusicCommentItem): void => {
 /**
  * 加载指定页评论，首页替换列表，后续页按 ID 去重追加
  * @param pageNo - 请求页码（从 1 开始）
+ * @param focusCommentId - 消息指向的评论 ID
  */
-const fetchPage = async (pageNo: number): Promise<void> => {
+const fetchPage = async (pageNo: number, focusCommentId?: string): Promise<void> => {
   const target = toApiTarget();
   if (!target || !sourceId.value || !currentSort.value) return;
   const isFirst = pageNo === 1;
@@ -449,6 +452,7 @@ const fetchPage = async (pageNo: number): Promise<void> => {
       sort: currentSort.value,
       sourceId: sourceId.value,
       target,
+      focusCommentId,
       page: pageNo,
       limit: PAGE_LIMIT,
       cursor: isFirst ? undefined : nextCursor.value,
@@ -467,6 +471,10 @@ const fetchPage = async (pageNo: number): Promise<void> => {
       return true;
     });
     items.value = [...previous, ...appended];
+    if (focusCommentId) {
+      if (seen.has(focusCommentId)) focusedId.value = focusCommentId;
+      else toast.warning(t("messages.commentUnavailable"));
+    }
     currentPage.value = pageNo;
     nextCursor.value = data.nextCursor;
     hasMore.value =
@@ -728,12 +736,15 @@ watch(
         ? available
         : available.filter((source) => source.platform === "netease");
     suppressSourceRefresh = true;
-    if (!sources.value.some((source) => source.id === sourceId.value)) {
+    if (target.focusCommentId) {
+      sourceId.value = "builtin:netease";
+      sortBySource.delete(sourceId.value);
+    } else if (!sources.value.some((source) => source.id === sourceId.value)) {
       sourceId.value = sources.value[0]?.id ?? "";
     }
     await nextTick();
     suppressSourceRefresh = false;
-    if (token === requestToken) await fetchPage(1);
+    if (token === requestToken) await fetchPage(1, target.focusCommentId);
   },
   { immediate: true },
 );
@@ -903,7 +914,9 @@ onBeforeUnmount(resetList);
         class="flex flex-1 flex-col items-center justify-center gap-3 px-5"
       >
         <div class="text-sm text-on-surface-variant">{{ error }}</div>
-        <SButton variant="outline" @click="refresh">{{ t("common.retry") }}</SButton>
+        <SButton variant="outline" @click="fetchPage(1, status.commentsTarget?.focusCommentId)">
+          {{ t("common.retry") }}
+        </SButton>
       </div>
 
       <div v-else class="min-h-0 flex-1">
@@ -919,7 +932,12 @@ onBeforeUnmount(resetList);
           <template #default="{ item }">
             <div class="pl-5 pr-3.5 py-1">
               <SContextMenu :items="menuItems(item)" @select="handleMenu($event, item)">
-                <SCard size="small" radius="lg" class="select-text">
+                <SCard
+                  size="small"
+                  radius="lg"
+                  class="select-text"
+                  :class="item.id === focusedId && 'ring-2 ring-primary/50'"
+                >
                   <div class="flex gap-3">
                     <button
                       type="button"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMessageNavigation } from "./useMessageNavigation";
 import type { ActivityMessage } from "@/types/message";
 import { formatMessageTime } from "@/utils/format/message-time";
 
@@ -17,13 +18,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
-const router = useRouter();
-
-const openUser = (userId?: number): void => {
-  if (!userId) return;
-  router.push({ name: "user-profile", params: { uid: userId } });
-  emit("navigate");
-};
+const { open, pending } = useMessageNavigation(() => emit("navigate"));
 </script>
 
 <template>
@@ -55,23 +50,35 @@ const openUser = (userId?: number): void => {
     <article
       v-for="item in items"
       :key="item.id"
-      class="flex gap-3 px-2 py-3.5 transition-colors duration-200 hover:bg-on-surface/4"
+      class="relative flex gap-3 px-2 py-3.5 transition-colors duration-200 hover:bg-on-surface/4"
     >
-      <MessageAvatar :user="item.user" @navigate="emit('navigate')" />
+      <button
+        v-if="item.target"
+        type="button"
+        class="absolute inset-0 cursor-pointer rounded-lg border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-primary/50"
+        :aria-label="
+          [
+            item.action || t(`messages.action.${item.kind}`),
+            item.text || item.detail || item.resource?.title,
+          ].join(' ')
+        "
+        @click="open(item.target, item.resource?.title)"
+      />
+      <MessageAvatar class="relative" :user="item.user" @navigate="emit('navigate')" />
       <div class="min-w-0 flex-1">
         <div class="flex items-start justify-between gap-3">
           <p class="min-w-0 text-sm leading-5">
             <button
               type="button"
-              class="border-0 bg-transparent p-0 font-medium text-primary hover:underline"
+              class="relative border-0 bg-transparent p-0 font-medium text-primary hover:underline"
               :class="item.user?.userId ? 'cursor-pointer' : 'cursor-default'"
               :disabled="!item.user?.userId"
-              @click="openUser(item.user?.userId)"
+              @click="item.user?.userId && open({ kind: 'user', id: String(item.user.userId) })"
             >
               {{ item.user?.nickname || t("messages.systemUser") }}
             </button>
             <span class="ml-1 text-on-surface-variant">
-              {{ t(`messages.action.${item.kind}`) }}
+              {{ item.action || t(`messages.action.${item.kind}`) }}
             </span>
           </p>
           <time class="shrink-0 text-xs tabular-nums text-on-surface-variant/55">
@@ -95,30 +102,22 @@ const openUser = (userId?: number): void => {
         >
           {{ item.detail }}
         </p>
-        <div
+        <MessageResourceCard
           v-if="item.resource"
-          class="mt-2 flex items-center gap-2.5 rounded-lg border border-solid border-outline-variant/25 bg-on-surface/4 p-2.5"
-        >
-          <img
-            v-if="item.resource.imageUrl"
-            :src="item.resource.imageUrl"
-            alt=""
-            class="size-10 shrink-0 rounded-md object-cover"
-            decoding="async"
-            referrerpolicy="no-referrer"
-          />
-          <IconLucideMusic2 v-else class="mx-2 size-5 shrink-0 text-primary/70" />
-          <div class="min-w-0">
-            <div class="truncate text-sm font-medium">{{ item.resource.title }}</div>
-            <div
-              v-if="item.resource.subtitle"
-              class="mt-0.5 truncate text-xs text-on-surface-variant"
-            >
-              {{ item.resource.subtitle }}
-            </div>
-          </div>
-        </div>
+          class="relative w-full"
+          :resource="item.resource"
+          :pending="pending"
+          @open="open"
+        />
       </div>
+      <img
+        v-if="item.imageUrl"
+        :src="item.imageUrl"
+        alt=""
+        decoding="async"
+        referrerpolicy="no-referrer"
+        class="size-11 shrink-0 self-center rounded-lg object-cover"
+      />
     </article>
 
     <div class="flex justify-center py-3">

@@ -113,6 +113,8 @@ export interface CollectionCommentTarget {
 export interface CommentQuery {
   sourceId: string;
   target: CommentTarget;
+  /** 从消息进入时在首页定位的评论 */
+  focusCommentId?: string;
   sort: CommentSort;
   cursor?: string;
   page: number;

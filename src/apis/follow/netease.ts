@@ -123,6 +123,22 @@ export const fetchFollowComments = async (
   );
 
 /**
+ * 按消息中的评论 ID 获取未出现在笔记首页的回复
+ * @param threadId - 当前笔记的评论线程
+ * @param commentId - 消息对应的评论 ID
+ * @returns 属于该笔记的评论，已删除时返回空值
+ */
+export const fetchFollowCommentDetail = async (
+  threadId: string,
+  commentId: string,
+): Promise<FollowComment | undefined> => {
+  const { data } = await neteaseApi.comment_detail<{ data?: RawRecord }>({ threadId, commentId });
+  if (!data || (data.threadId && data.threadId !== threadId)) return undefined;
+  const comment = normalizeFollowComments({ comments: [data] }).items[0];
+  return comment?.id === commentId ? comment : undefined;
+};
+
+/**
  * 点赞或取消点赞动态
  * @param threadId - 动态评论线程 ID
  * @param like - 是否点赞

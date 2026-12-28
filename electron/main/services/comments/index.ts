@@ -21,6 +21,7 @@ import type { MusicSearchCandidate } from "@shared/types/plugin";
 import type { Track } from "@shared/types/player";
 import {
   buildCommentSources,
+  normalizeNeteaseComment,
   normalizeNeteaseCommentPage,
   normalizeNeteaseCommentReplies,
   normalizeNeteaseMutationComment,
@@ -188,7 +189,26 @@ const getNeteaseComments = async (args: CommentQuery): Promise<MusicCommentPage>
     cursor: args.cursor || "-1",
   });
   checkCommentResponse(body);
-  return normalizeNeteaseCommentPage(body, resource.threadId, args.page, args.limit);
+  const page = normalizeNeteaseCommentPage(body, resource.threadId, args.page, args.limit);
+  const commentId = args.focusCommentId;
+  if (!commentId || args.page !== 1) return page;
+
+  // 旧评论和楼中楼可能不在首页，单独读取详情，不改变列表的总数和游标
+  let focused = page.list.find((item) => item.id === commentId);
+  if (!focused) {
+    const detail = await callNetease("comment_detail", {
+      threadId: resource.threadId,
+      commentId,
+    }).catch(() => null);
+    const raw = detail?.body?.data;
+    if (raw && (!raw.threadId || raw.threadId === resource.threadId)) {
+      focused = normalizeNeteaseComment(raw) ?? undefined;
+    }
+  }
+  if (focused?.id === commentId) {
+    page.list = [focused, ...page.list.filter((item) => item.id !== commentId)];
+  }
+  return page;
 };
 
 /**

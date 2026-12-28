@@ -209,7 +209,7 @@
       "replyTitle": "Reply to {name}",
       "placeholder": "Write a comment",
       "replyPlaceholder": "Reply to {name}",
-      "replyingTo": "Replying to @{name}",
+      "replyingTo": "Replying to {'@'}{name}",
       "submit": "Post",
       "exitConfirm": "Exit this editor? Kept comment drafts are removed automatically after one day."
     },
@@ -266,10 +266,19 @@
     "songAddedToQueue": "Added to the play queue",
     "songAlreadyInQueue": "This song is already in the play queue",
     "resourceUnavailable": "This music item is unavailable",
+    "commentUnavailable": "This comment was deleted or is currently unavailable",
     "action": {
       "commentReply": "replied to your comment",
       "mention": "mentioned you in a post",
+      "mentionComment": "mentioned you in a comment",
       "likedComment": "liked your comment",
+      "likedNote": "liked your post",
+      "likedTopic": "liked your article",
+      "likedProgram": "liked your episode",
+      "sharedProgram": "shared your episode",
+      "subscribedProgram": "saved your episode",
+      "subscribedRadio": "subscribed to your podcast",
+      "sharedPlaylist": "shared your playlist",
       "subscribedPlaylist": "saved your playlist",
       "notice": "sent you a notification"
     }

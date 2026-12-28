@@ -209,7 +209,7 @@
       "replyTitle": "回复 {name}",
       "placeholder": "写下你的评论",
       "replyPlaceholder": "回复 {name}",
-      "replyingTo": "正在回复 @{name}",
+      "replyingTo": "正在回复 {'@'}{name}",
       "submit": "发布",
       "exitConfirm": "是否退出本次编辑？保留的评论草稿将在一天后自动清除。"
     },
@@ -266,10 +266,19 @@
     "songAddedToQueue": "已添加到播放列表",
     "songAlreadyInQueue": "该歌曲已在播放列表中",
     "resourceUnavailable": "无法获取此音乐内容",
+    "commentUnavailable": "这条评论已删除或暂时无法查看",
     "action": {
       "commentReply": "回复了你的评论",
       "mention": "在动态中提到了你",
+      "mentionComment": "在评论中提到了你",
       "likedComment": "赞了你的评论",
+      "likedNote": "赞了你的笔记",
+      "likedTopic": "赞了你的专栏",
+      "likedProgram": "赞了你的声音",
+      "sharedProgram": "分享了你的声音",
+      "subscribedProgram": "收藏了你的声音",
+      "subscribedRadio": "订阅了你的播客",
+      "sharedPlaylist": "分享了你的歌单",
       "subscribedPlaylist": "收藏了你的歌单",
       "notice": "向你发送了一条通知"
     }
